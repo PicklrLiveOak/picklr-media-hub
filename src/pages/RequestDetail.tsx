@@ -15,6 +15,7 @@ import MuteButton from '../components/MuteButton';
 import CalendarItemForm from '../components/CalendarItemForm';
 import type { CalendarItem } from '../lib/types';
 import { CALENDAR_STYLE } from '../lib/constants';
+import { Icon } from '../components/Icon';
 
 /** Library docs (scripts, shot lists…) linked to this request. */
 function LinkedLibraryDocs({ requestId }: { requestId: string }) {
@@ -27,7 +28,7 @@ function LinkedLibraryDocs({ requestId }: { requestId: string }) {
   return (
     <div className="mt-3 border-t border-line pt-2 text-sm">
       <div className="text-xs font-semibold text-stone-500 mb-1">In the Library</div>
-      {docs.map((d) => <Link key={d.id} to={`/library/${d.id}`} className="block text-blue underline">📚 {d.kind}: {d.title}</Link>)}
+      {docs.map((d) => <Link key={d.id} to={`/library/${d.id}`} className="block text-blue underline">{d.kind}: {d.title}</Link>)}
     </div>
   );
 }
@@ -81,7 +82,7 @@ export default function RequestDetail() {
     <div className="space-y-2">
       <p>Request not found, or you don't have access to it.</p>
       <p className="text-sm text-stone-500">If it was just moved to the other team's stage, it now lives with that team.</p>
-      <Link to="/" className="text-blue underline text-sm">← Home</Link>
+      <Link to="/" className="inline-flex items-center gap-1 text-blue font-semibold text-sm"><Icon name="arrowLeft" size={16} />Home</Link>
     </div>
   );
   if (!r || !draft || !me) return <p>Loading…</p>;
@@ -208,13 +209,13 @@ export default function RequestDetail() {
               <div className="text-sm">
                 <b>Strategy:</b> edit details, write the brief/script and attach files, then send it to Execution.
               </div>
-              <button className="btn btn-primary" disabled={!!busy} onClick={approve}>✓ Approve → Execution</button>
+              <button className="btn btn-primary" disabled={!!busy} onClick={approve}><Icon name="check" size={16} />Approve and send to Execution</button>
             </div>
           )}
           {canSchedule && !inStrategy && (
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="text-sm"><b>Execution:</b> schedule the shoot and the people filming with you.</div>
-              <button className="btn btn-dark" onClick={() => setScheduling('new')}>📅 Schedule</button>
+              <button className="btn btn-dark" onClick={() => setScheduling('new')}><Icon name="calendar" size={16} />Schedule</button>
             </div>
           )}
           {events.length > 0 && (
@@ -298,7 +299,7 @@ export default function RequestDetail() {
           {can('library.edit') && r.brief && (
             <button className="text-sm text-blue underline shrink-0"
               onClick={() => nav('/library/new', { state: { title: r.title, body: r.brief, pillar: r.pillar, kind: 'Script', requestNumber: r.number } })}>
-              📚 Save to Library
+              Save to Library
             </button>
           )}
         </div>
@@ -370,7 +371,7 @@ export default function RequestDetail() {
         </ul>
         {canEdit && (
           <label className="btn btn-ghost text-sm cursor-pointer">
-            ＋ Add images / PDFs
+            <Icon name="paperclip" size={16} />Add images / PDFs
             <input type="file" accept={ACCEPT} multiple className="hidden" onChange={(e) => addFiles(e.target.files)} />
           </label>
         )}
@@ -400,14 +401,14 @@ const STEPS = [
   { label: 'Posted', statuses: ['Posted'] },
 ];
 function WorkflowSteps({ status }: { status: string }) {
-  if (status === 'On Hold') return <p className="text-sm font-semibold text-stone-600">⏸ On hold</p>;
+  if (status === 'On Hold') return <p className="text-sm font-semibold text-stone-600">On hold</p>;
   const at = STEPS.findIndex((s) => s.statuses.includes(status));
   return (
     <ol className="flex flex-wrap items-center gap-x-1 gap-y-1.5 text-[11px] font-semibold">
       {STEPS.map((s, i) => (
         <li key={s.label} className="flex items-center gap-1">
-          <span className={`rounded-full px-2 py-1 whitespace-nowrap ${i < at ? 'bg-emerald-100 text-emerald-800' : i === at ? 'bg-blue text-white' : 'bg-white border border-line text-stone-400'}`}>
-            {i < at ? '✓ ' : ''}{s.label}
+          <span className={`inline-flex items-center gap-1 rounded-full px-2 py-1 whitespace-nowrap ${i < at ? 'bg-emerald-100 text-emerald-800' : i === at ? 'bg-blue text-white' : 'bg-white border border-line text-stone-400'}`}>
+            {i < at && <Icon name="check" size={11} />}{s.label}
           </span>
           {i < STEPS.length - 1 && <span className="text-stone-300">›</span>}
         </li>

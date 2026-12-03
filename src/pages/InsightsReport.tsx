@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { fmtN, fmtPct, interactionsOf, useInsights, type Platform, type RangeKey } from '../lib/insights';
 import GoalProgress from '../components/GoalProgress';
+import { Icon } from '../components/Icon';
 
 export default function InsightsReport() {
   const [params] = useSearchParams();
@@ -46,9 +47,9 @@ export default function InsightsReport() {
   return (
     <div className="max-w-3xl mx-auto bg-white print:shadow-none card p-6 print:border-0 print:p-0 space-y-6">
       <div className="flex flex-wrap gap-2 print:hidden">
-        <Link to={`/insights?range=${range}&platform=${platform}`} className="btn btn-ghost text-sm">← Back</Link>
-        <button className="btn btn-primary text-sm" onClick={() => window.print()}>🖨️ Print / Save as PDF</button>
-        <button className="btn btn-ghost text-sm" onClick={copy}>{copied ? '✓ Copied' : '📋 Copy summary'}</button>
+        <Link to={`/insights?range=${range}&platform=${platform}`} className="btn btn-ghost text-sm"><Icon name="arrowLeft" size={16} />Back</Link>
+        <button className="btn btn-primary text-sm" onClick={() => window.print()}><Icon name="printer" size={16} />Print / Save as PDF</button>
+        <button className="btn btn-ghost text-sm" onClick={copy}><Icon name={copied ? 'check' : 'copy'} size={16} />{copied ? 'Copied' : 'Copy summary'}</button>
       </div>
 
       <header className="flex items-center gap-4 border-b border-line pb-4">

@@ -4,6 +4,7 @@ import { STATUS_STYLE } from '../lib/constants';
 import { initials } from '../lib/format';
 import { signedUrl } from '../lib/upload';
 import type { Profile } from '../lib/types';
+import { Icon } from './Icon';
 
 export function StatusChip({ status }: { status: string }) {
   return (
@@ -62,7 +63,7 @@ export function Toast({ msg, onDone }: { msg: string; onDone: () => void }) {
   if (!msg) return null;
   return (
     <div role="status" className="fixed inset-x-0 bottom-above-tabbar z-30 flex justify-center px-4 pointer-events-none">
-      <p className="rounded-full bg-ink text-cream text-sm font-semibold px-4 py-2 shadow-lg">✓ {msg}</p>
+      <p className="flex items-center gap-2 rounded-full bg-ink text-cream text-sm font-semibold px-4 py-2 shadow-lg"><Icon name="check" size={16} className="text-blue" />{msg}</p>
     </div>
   );
 }
@@ -75,7 +76,7 @@ export function TokenWarning({ accounts }: { accounts: { token_status: string; t
   const bad = a.token_status === 'invalid' || (!!a.last_error && a.token_status !== 'warning');
   return (
     <div className={`rounded-xl p-3 text-sm border ${bad ? 'bg-red-50 border-red-300 text-red-800' : 'bg-amber-50 border-amber-300 text-amber-900'}`}>
-      <b>{bad ? '⚠️ Instagram/Facebook sync needs attention' : '⏳ Meta token expiring soon'}</b>
+      <b className="flex items-center gap-1.5"><Icon name={bad ? 'alert' : 'clock'} size={16} />{bad ? 'Instagram/Facebook sync needs attention' : 'Meta token expiring soon'}</b>
       <div className="mt-0.5">{a.token_status === 'invalid' || a.token_status === 'warning' ? a.token_message : a.last_error}</div>
       <div className="mt-1 text-xs">Fix: Insights → Settings → paste a fresh User token from the Graph API Explorer → Connect. Past numbers are kept.</div>
     </div>

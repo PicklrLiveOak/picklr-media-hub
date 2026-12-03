@@ -10,6 +10,7 @@ import { fmtDateTime } from '../lib/format';
 import type { DriveLink, LibraryDoc, LibraryVersion } from '../lib/types';
 import LinksEditor, { cleanLinks } from '../components/LinksEditor';
 import { ErrorNote, Field, Toast } from '../components/ui';
+import { Icon } from '../components/Icon';
 
 type Draft = Pick<LibraryDoc, 'title' | 'kind' | 'pillar' | 'body' | 'links'> & { tags: string; requestNumber: string };
 type Prefill = Partial<Pick<LibraryDoc, 'title' | 'kind' | 'pillar' | 'body'>> & { requestNumber?: number };
@@ -114,7 +115,7 @@ function LibraryDocPage() {
 
   return (
     <div className="max-w-3xl space-y-4">
-      <Link to="/library" className="text-sm text-blue underline">← Library</Link>
+      <Link to="/library" className="inline-flex items-center gap-1 text-sm text-blue font-semibold"><Icon name="arrowLeft" size={16} />Library</Link>
 
       {editing ? (
         <section className="card p-4 space-y-3">
@@ -154,7 +155,7 @@ function LibraryDocPage() {
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <span className={`rounded px-1.5 py-0.5 font-bold ${LIBRARY_STYLE[doc.kind] ?? ''}`}>{doc.kind}</span>
               {doc.pillar && <span className="text-stone-600">{doc.pillar}</span>}
-              {doc.pinned && <span>📌 Pinned</span>}
+              {doc.pinned && <span className="flex items-center gap-1 text-stone-600"><Icon name="pin" size={12} />Pinned</span>}
               {doc.archived && <span className="rounded bg-stone-200 px-1.5 py-0.5">Archived</span>}
               {reqNumber && <Link to={`/r/${reqNumber}`} className="text-blue underline">Request #{reqNumber}</Link>}
             </div>
@@ -166,10 +167,10 @@ function LibraryDocPage() {
           </div>
 
           <div className="flex flex-wrap gap-2">
-            {canEdit && <button className="btn btn-primary text-sm" onClick={() => setEditing(true)}>✏️ Edit</button>}
+            {canEdit && <button className="btn btn-primary text-sm" onClick={() => setEditing(true)}><Icon name="edit" size={16} />Edit</button>}
             <button className="btn btn-ghost text-sm" onClick={() => copy(doc.body)}>Copy text</button>
             {can('requests.manage') && <button className="btn btn-ghost text-sm" onClick={sendToRequest}>Add to a request's brief</button>}
-            {canEdit && <button className="btn btn-ghost text-sm" onClick={() => patch({ pinned: !doc.pinned }, doc.pinned ? 'Unpinned.' : 'Pinned to the top.')}>{doc.pinned ? 'Unpin' : '📌 Pin'}</button>}
+            {canEdit && <button className="btn btn-ghost text-sm" onClick={() => patch({ pinned: !doc.pinned }, doc.pinned ? 'Unpinned.' : 'Pinned to the top.')}>{doc.pinned ? 'Unpin' : 'Pin'}</button>}
           </div>
 
           <section className="card p-4">

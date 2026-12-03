@@ -60,7 +60,7 @@ export default function GoalProgress({ tables, print = false }: { tables: GoalTa
                         const n = r.counts[g.id] ?? 0;
                         return <td key={g.id} className={`text-right px-1 ${n >= g.target ? '' : r.current ? 'text-stone-500' : 'text-red-600'}`}>{n}/{g.target}</td>;
                       })}
-                      <td className="text-right pl-1 whitespace-nowrap">{r.met ? (print ? 'Met' : '✅ Met') : r.current ? (print ? 'In progress' : '⏳') : (print ? 'Short' : '⚠️ Short')}</td>
+                      <td className="text-right pl-1 whitespace-nowrap">{r.met ? <span className="font-semibold text-emerald-700">Met</span> : r.current ? <span className="text-stone-500">In progress</span> : <span className="font-semibold text-red-600">Short</span>}</td>
                     </tr>
                   ))}
                 </tbody>

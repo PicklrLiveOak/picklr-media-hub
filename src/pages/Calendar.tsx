@@ -7,6 +7,7 @@ import { CALENDAR_DOT, CALENDAR_STYLE, CALENDAR_TYPES } from '../lib/constants';
 import { addDays, dayKey, parseDay, startOfWeek, timeLabel, useCalendar, type CalEvent } from '../lib/calendar';
 import CalendarItemForm, { type CalendarDraft } from '../components/CalendarItemForm';
 import { Avatar, PageHeader } from '../components/ui';
+import { Icon } from '../components/Icon';
 
 type View = 'month' | 'week' | 'agenda';
 const VIEW_KEY = 'calendar.view';
@@ -63,7 +64,7 @@ export default function Calendar() {
   return (
     <div className="space-y-4">
       <PageHeader title="Calendar" right={
-        can('calendar.edit') && <button className="btn btn-primary text-sm" onClick={() => setEditing({ date: selected })}>＋ New</button>
+        can('calendar.edit') && <button className="btn btn-primary text-sm" onClick={() => setEditing({ date: selected })}><Icon name="plus" size={16} />New</button>
       } />
 
       {!can('calendar.view_all') && (
@@ -180,7 +181,7 @@ export function DayList({ day, events, onOpen, onAdd, compact }: {
         <h3 className={`font-bold text-sm ${today ? 'text-blue' : ''}`}>
           {today ? 'Today · ' : ''}{d.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}
         </h3>
-        {onAdd && <button className="text-xs text-blue font-semibold" onClick={onAdd}>＋ Add</button>}
+        {onAdd && <button className="flex items-center gap-0.5 text-xs text-blue font-semibold" onClick={onAdd}><Icon name="plus" size={14} />Add</button>}
       </div>
       {events.length === 0 ? <p className="text-xs text-stone-400">{compact ? 'Nothing scheduled' : 'Nothing on this day.'}</p> : (
         <ul className="space-y-1.5">
@@ -208,7 +209,7 @@ function EventDetail({ e, onClose }: { e: CalEvent; onClose: () => void }) {
     <section className="card p-4 space-y-2 border-blue">
       <div className="flex justify-between gap-2">
         <span className={`rounded px-1.5 py-0.5 text-[11px] font-bold ${CALENDAR_STYLE[e.type] ?? ''}`}>{e.type}</span>
-        <button className="text-sm text-stone-500" onClick={onClose}>✕ Close</button>
+        <button className="text-sm text-stone-500" onClick={onClose}>Close</button>
       </div>
       <h2 className="font-bold text-lg">{e.title}</h2>
       <p className="text-sm text-stone-600">
@@ -222,7 +223,7 @@ function EventDetail({ e, onClose }: { e: CalEvent; onClose: () => void }) {
           {e.people.map((p) => <span key={p} className="flex items-center gap-1"><Avatar person={person(p)} size={20} />{person(p)?.full_name}</span>)}
         </div>
       )}
-      {e.link && <Link to={e.link} className="text-sm text-blue underline">Open request →</Link>}
+      {e.link && <Link to={e.link} className="text-sm text-blue underline">Open request</Link>}
     </section>
   );
 }

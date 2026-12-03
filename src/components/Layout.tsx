@@ -7,6 +7,7 @@ import { useAuth } from '../lib/auth';
 import { useChats } from '../lib/chats';
 import { useNotifications } from '../lib/notifications';
 import { Avatar } from './ui';
+import { Icon, type IconName } from './Icon';
 
 export default function Layout() {
   const { can, me } = useAuth();
@@ -35,14 +36,14 @@ export default function Layout() {
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
 
   const tabs = [
-    { to: '/', label: 'Home', icon: '⌂', show: true, badge: 0 },
-    { to: '/board', label: 'Board', icon: '▦', show: can('section.board'), badge: 0 },
-    { to: '/calendar', label: 'Calendar', icon: '📅', show: can('section.calendar'), badge: 0 },
-    { to: '/chat', label: 'Chat', icon: '💬', show: can('section.chat'), badge: totalUnread },
-    { to: '/library', label: 'Library', icon: '📚', show: can('section.library'), badge: 0 },
-    { to: '/insights', label: 'Insights', icon: '📈', show: can('section.insights'), badge: 0 },
-    { to: '/admin', label: 'Admin', icon: '⚙', show: can('team.manage'), badge: 0 },
-    { to: '/me', label: 'Me', icon: '◉', show: true, badge: 0 },
+    { to: '/', label: 'Home', icon: 'home' as IconName, show: true, badge: 0 },
+    { to: '/board', label: 'Board', icon: 'board' as IconName, show: can('section.board'), badge: 0 },
+    { to: '/calendar', label: 'Calendar', icon: 'calendar' as IconName, show: can('section.calendar'), badge: 0 },
+    { to: '/chat', label: 'Chat', icon: 'chat' as IconName, show: can('section.chat'), badge: totalUnread },
+    { to: '/library', label: 'Library', icon: 'library' as IconName, show: can('section.library'), badge: 0 },
+    { to: '/insights', label: 'Insights', icon: 'insights' as IconName, show: can('section.insights'), badge: 0 },
+    { to: '/admin', label: 'Admin', icon: 'settings' as IconName, show: can('team.manage'), badge: 0 },
+    { to: '/me', label: 'Me', icon: 'user' as IconName, show: true, badge: 0 },
   ].filter((t) => t.show);
   // Phones fit 6 tabs comfortably; when there are more, "Me" moves to the avatar in the header.
   const phoneTabs = tabs.length > 6 ? tabs.filter((t) => t.to !== '/me') : tabs;
@@ -85,8 +86,8 @@ export default function Layout() {
             <NavLink key={t.to} to={t.to} end={t.to === '/'}
               className={({ isActive }) =>
                 `flex-1 min-w-0 flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold ${isActive ? 'text-blue' : 'text-cream/70'}`}>
-              <span className="relative text-xl leading-none">
-                {t.icon}
+              <span className="relative">
+                <Icon name={t.icon} size={22} />
                 {t.badge > 0 && (
                   <span className="absolute -top-1.5 -right-3 min-w-[18px] rounded-full bg-red-600 text-white text-[10px] font-bold px-1 leading-[18px] text-center">
                     {t.badge > 99 ? '99+' : t.badge}
@@ -105,8 +106,8 @@ export default function Layout() {
 function Bell({ unread }: { unread: number }) {
   return (
     <NavLink to="/notifications" aria-label={`Notifications${unread ? `, ${unread} unread` : ''}`}
-      className={({ isActive }) => `relative text-xl leading-none ${isActive ? 'text-blue' : 'text-cream'}`}>
-      🔔
+      className={({ isActive }) => `relative block ${isActive ? 'text-blue' : 'text-cream'}`}>
+      <Icon name="bell" size={20} />
       {unread > 0 && (
         <span className="absolute -top-1.5 -right-2 min-w-[18px] rounded-full bg-red-600 text-white text-[10px] font-bold px-1 leading-[18px] text-center">
           {unread > 99 ? '99+' : unread}

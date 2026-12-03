@@ -8,6 +8,7 @@ import { LIBRARY_KINDS, LIBRARY_STYLE } from '../lib/constants';
 import { fmtDateTime } from '../lib/format';
 import type { LibraryDoc } from '../lib/types';
 import { PageHeader } from '../components/ui';
+import { Icon } from '../components/Icon';
 
 export default function Library() {
   const { can, pillars, pillarColor, person } = useAuth();
@@ -30,7 +31,7 @@ export default function Library() {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Library" right={can('library.edit') && <Link to="/library/new" className="btn btn-primary text-sm">＋ New</Link>} />
+      <PageHeader title="Library" right={can('library.edit') && <Link to="/library/new" className="btn btn-primary text-sm"><Icon name="plus" size={16} />New</Link>} />
       <p className="text-sm text-stone-600 -mt-3">Scripts, hooks, shot lists, captions and templates for videos. Every edit keeps the old version.</p>
 
       <div className="flex gap-2 overflow-x-auto -mx-4 px-4 pb-1">
@@ -52,7 +53,7 @@ export default function Library() {
         : shown.length === 0 ? (
           <div className="card p-6 text-center text-sm text-stone-500">
             {docs.length === 0 && !archived
-              ? <>Nothing here yet.{can('library.edit') && <> Tap <b>＋ New</b> to save your first script, or use <b>Save to Library</b> on a request's brief.</>}</>
+              ? <>Nothing here yet.{can('library.edit') && <> Tap <b>New</b> to save your first script, or use <b>Save to Library</b> on a request's brief.</>}</>
               : 'No matches.'}
           </div>
         ) : (
@@ -61,7 +62,7 @@ export default function Library() {
               <Link key={d.id} to={`/library/${d.id}`} className="card p-3 space-y-1.5 hover:border-blue min-w-0">
                 <div className="flex items-center gap-2">
                   <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold shrink-0 ${LIBRARY_STYLE[d.kind] ?? ''}`}>{d.kind}</span>
-                  {d.pinned && <span title="Pinned">📌</span>}
+                  {d.pinned && <span title="Pinned" className="text-blue"><Icon name="pin" size={14} /></span>}
                   {d.pillar && <span className="flex items-center gap-1 text-xs text-stone-600 min-w-0 truncate">
                     <span className="h-2 w-2 rounded-full shrink-0" style={{ background: pillarColor(d.pillar) }} />{d.pillar}</span>}
                 </div>

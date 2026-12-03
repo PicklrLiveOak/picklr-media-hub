@@ -7,6 +7,7 @@ import { supabase } from '../lib/supabase';
 import { NOTIFY_OPTIONS, disablePush, enablePush, pushState, sendTestPush, type PushState } from '../lib/push';
 import type { Profile } from '../lib/types';
 import { ErrorNote, Toggle } from './ui';
+import { Icon } from './Icon';
 
 /** Which kinds of notifications this person gets. Saves right away. */
 export function NotifyPrefs({ person, onSaved }: { person: Profile; onSaved: () => Promise<void> }) {
@@ -68,13 +69,13 @@ export default function NotifySettings() {
         <>
           <p className="text-sm text-stone-600">Get an alert on this device for chat messages, new requests, approvals and shoots, even when the app is closed.</p>
           <button className="btn btn-primary w-full" disabled={busy} onClick={() => run(enablePush, 'Notifications are on for this device.')}>
-            🔔 Turn on notifications
+            <Icon name="bell" size={16} />Turn on notifications
           </button>
         </>
       )}
       {state === 'on' && (
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm font-semibold text-emerald-700 flex-1">✓ On for this device</span>
+          <span className="text-sm font-semibold text-emerald-700 flex-1 flex items-center gap-1.5"><Icon name="check" size={16} />On for this device</span>
           <button className="btn btn-ghost text-sm" disabled={busy}
             onClick={() => run(async () => { const n = await sendTestPush(); if (!n) throw new Error('No device received it. Try turning notifications off and on again.'); }, 'Test sent. It should pop up in a few seconds.')}>
             Send a test
@@ -87,7 +88,7 @@ export default function NotifySettings() {
 
       <div className="border-t border-line pt-2">
         <h3 className="font-bold text-sm">What to notify me about</h3>
-        <p className="text-xs text-stone-500">Applies to every device you've turned on. The 🔔 bell in the app always shows everything.</p>
+        <p className="text-xs text-stone-500">Applies to every device you've turned on. The bell in the app always shows everything.</p>
         {me && <NotifyPrefs person={me} onSaved={reload} />}
       </div>
     </section>

@@ -8,6 +8,7 @@ import { fmtDateTime } from '../lib/format';
 import type { ChatRow } from '../lib/types';
 import MemberPicker from '../components/MemberPicker';
 import { Avatar, ErrorNote, Field, PageHeader } from '../components/ui';
+import { Icon } from '../components/Icon';
 
 export default function Chats() {
   const { can } = useAuth();
@@ -22,9 +23,9 @@ export default function Chats() {
     <div className="max-w-2xl">
       <PageHeader title="Chat" right={
         <div className="flex gap-2">
-          <button className="btn btn-ghost text-sm" onClick={() => setMode(mode === 'dm' ? '' : 'dm')}>＋ Message</button>
+          <button className="btn btn-ghost text-sm" onClick={() => setMode(mode === 'dm' ? '' : 'dm')}><Icon name="plus" size={16} />Message</button>
           {can('chat.create_groups') && (
-            <button className="btn btn-primary text-sm" onClick={() => setMode(mode === 'group' ? '' : 'group')}>＋ Group</button>
+            <button className="btn btn-primary text-sm" onClick={() => setMode(mode === 'group' ? '' : 'group')}><Icon name="plus" size={16} />Group</button>
           )}
         </div>
       } />
@@ -63,12 +64,12 @@ function ChatListItem({ c }: { c: ChatRow }) {
       <Link to={`/chat/${c.id}`} className="card flex items-center gap-3 p-3 hover:border-blue">
         {c.kind === 'dm' ? <Avatar person={other} size={40} /> : (
           <span className={`grid place-items-center h-10 w-10 rounded-full shrink-0 text-lg ${c.kind === 'group' ? 'bg-blue text-white' : 'bg-cream border border-line'}`}>
-            {c.kind === 'group' ? '#' : '📝'}
+            <Icon name={c.kind === 'group' ? 'hash' : 'file'} size={18} />
           </span>
         )}
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
-            <span className={`truncate ${c.unread ? 'font-bold' : 'font-semibold'}`}>{c.is_default ? '📌 ' : ''}{title}</span>
+            <span className={`flex items-center gap-1 min-w-0 ${c.unread ? 'font-bold' : 'font-semibold'}`}>{c.is_default && <Icon name="pin" size={14} className="text-blue" />}<span className="truncate">{title}</span></span>
             <span className="text-[11px] text-stone-500 shrink-0">{fmtDateTime(c.last_message_at)}</span>
           </div>
           <div className="flex items-center justify-between gap-2">

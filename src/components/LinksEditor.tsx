@@ -1,5 +1,6 @@
 // Edits a list of {label, url} links (Google Drive etc.).
 import type { DriveLink } from '../lib/types';
+import { Icon } from './Icon';
 
 export default function LinksEditor({ links, onChange, disabled }: {
   links: DriveLink[]; onChange: (l: DriveLink[]) => void; disabled?: boolean;
@@ -19,13 +20,13 @@ export default function LinksEditor({ links, onChange, disabled }: {
           </div>
           {!disabled && (
             <button type="button" className="btn btn-ghost px-3 shrink-0" aria-label="Remove link"
-              onClick={() => onChange(links.filter((_, j) => j !== i))}>✕</button>
+              onClick={() => onChange(links.filter((_, j) => j !== i))}><Icon name="close" size={16} /></button>
           )}
         </div>
       ))}
       {!disabled && (
         <button type="button" className="btn btn-ghost text-sm" onClick={() => onChange([...links, { label: '', url: '' }])}>
-          ＋ Add Drive link
+          <Icon name="plus" size={16} />Add Drive link
         </button>
       )}
     </div>

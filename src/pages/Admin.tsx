@@ -12,6 +12,7 @@ import AdminSetup from './AdminSetup';
 import { GroupSettings } from './ChatRoom';
 import { NewGroup } from './Chats';
 import { Avatar, PageHeader, StatusChip, TokenWarning } from '../components/ui';
+import { Icon } from '../components/Icon';
 
 const TABS = ['overview', 'people', 'access', 'setup', 'chats', 'activity'] as const;
 type Tab = (typeof TABS)[number];
@@ -97,7 +98,7 @@ function Overview() {
         <section className="card p-4">
           <h2 className="h-display text-lg mb-2">Social accounts</h2>
           {accounts.length === 0 ? (
-            <p className="text-sm text-stone-600">Not connected yet. <Link to="/insights" className="text-blue underline">Connect on the Insights page →</Link></p>
+            <p className="text-sm text-stone-600">Not connected yet. <Link to="/insights" className="text-blue underline">Connect on the Insights page</Link></p>
           ) : accounts.map((a) => (
             <div key={a.platform} className="text-sm py-1">
               <b className="capitalize">{a.platform}</b> · {a.username ? `@${a.username}` : a.name} · {a.followers?.toLocaleString() ?? '—'} followers
@@ -114,14 +115,14 @@ function Overview() {
           <h2 className="h-display text-lg mb-2">Chat this week</h2>
           <p className="text-3xl font-bold">{msgs}</p>
           <p className="text-xs text-stone-500">messages in group chats and request threads (DMs stay private)</p>
-          <Link to="/admin?tab=chats" className="text-sm text-blue underline mt-2 inline-block">Manage group chats →</Link>
+          <Link to="/admin?tab=chats" className="text-sm text-blue underline mt-2 inline-block">Manage group chats</Link>
         </section>
       </div>
 
       <section className="card p-4">
         <div className="flex justify-between items-center mb-2">
           <h2 className="h-display text-lg">Recent activity</h2>
-          <Link to="/admin?tab=activity" className="text-sm text-blue underline">See all →</Link>
+          <Link to="/admin?tab=activity" className="text-sm text-blue underline">See all</Link>
         </div>
         <ActivityList rows={recent} />
       </section>
@@ -165,7 +166,7 @@ function GroupChats() {
     <div className="max-w-2xl space-y-3">
       <div className="flex justify-between items-center gap-3">
         <p className="text-sm text-stone-600">Every group chat. DMs stay private between the people in them.</p>
-        <button className="btn btn-primary text-sm shrink-0" onClick={() => setCreating(!creating)}>{creating ? 'Close' : '＋ New group'}</button>
+        <button className="btn btn-primary text-sm shrink-0" onClick={() => setCreating(!creating)}>{creating ? 'Close' : <><Icon name="plus" size={16} />New group</>}</button>
       </div>
       {creating && <NewGroup onClose={() => { setCreating(false); load(); }} />}
       {groups.map((g) => (
@@ -185,14 +186,14 @@ function GroupChats() {
           {open === g.id && g.is_default && (
             <div className="border-t border-line p-3 text-sm text-stone-600">
               Everyone is in General automatically, including new accounts the moment you create them.
-              <div className="mt-2"><Link to={`/chat/${g.id}`} className="text-blue underline">Open chat →</Link></div>
+              <div className="mt-2"><Link to={`/chat/${g.id}`} className="text-blue underline">Open chat</Link></div>
             </div>
           )}
           {open === g.id && !g.is_default && (
             <div className="border-t border-line p-3">
               <GroupSettings chat={g} members={g.members} onSaved={load} />
               <div className="flex justify-between">
-                <Link to={`/chat/${g.id}`} className="text-sm text-blue underline">Open chat →</Link>
+                <Link to={`/chat/${g.id}`} className="text-sm text-blue underline">Open chat</Link>
                 <button className="text-sm text-red-600 underline" onClick={() => remove(g)}>Delete group</button>
               </div>
             </div>

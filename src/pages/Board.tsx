@@ -8,6 +8,7 @@ import { STATUSES } from '../lib/constants';
 import type { MediaRequest } from '../lib/types';
 import RequestCard from '../components/RequestCard';
 import { PageHeader } from '../components/ui';
+import { Icon } from '../components/Icon';
 
 type View = 'kanban' | 'list';
 const VIEW_KEY = 'board.view';
@@ -77,7 +78,7 @@ export default function Board() {
     <div>
       <PageHeader title="Board" right={
         <div className="flex items-center gap-2">
-        <Link to="/new" className="btn btn-primary text-sm !py-1.5">＋ New</Link>
+        <Link to="/new" className="btn btn-primary text-sm !py-1.5"><Icon name="plus" size={16} />New</Link>
         <div className="flex rounded-lg overflow-hidden border border-line text-sm font-semibold">
           {(['kanban', 'list'] as View[]).map((v) => (
             <button key={v} onClick={() => setView(v)}

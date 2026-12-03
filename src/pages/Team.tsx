@@ -7,6 +7,7 @@ import { PERMISSIONS } from '../lib/constants';
 import type { Profile } from '../lib/types';
 import { Avatar, ErrorNote, Field, PageHeader, Toast, Toggle } from '../components/ui';
 import { NotifyPrefs } from '../components/NotifySettings';
+import { Icon } from '../components/Icon';
 
 // Calls the admin-users Edge Function (holds the service key server-side).
 async function adminCall(body: Record<string, unknown>) {
@@ -28,7 +29,7 @@ export default function Team() {
     <div className="max-w-2xl">
       <div className="flex items-center justify-between gap-3 mb-3">
         <p className="text-sm text-stone-600">Tap a person to change their role, department or permissions.</p>
-        <button className="btn btn-primary text-sm shrink-0" onClick={() => setAdding(!adding)}>{adding ? 'Close' : '＋ Add person'}</button>
+        <button className="btn btn-primary text-sm shrink-0" onClick={() => setAdding(!adding)}>{adding ? 'Close' : <><Icon name="plus" size={16} />Add person</>}</button>
       </div>
 
       {adding && <AddPerson onDone={() => { setAdding(false); reload(); }} />}

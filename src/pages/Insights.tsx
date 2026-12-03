@@ -10,6 +10,7 @@ import type { SocialAccount, SocialPost } from '../lib/types';
 import LineChart from '../components/LineChart';
 import { ErrorNote, PageHeader, TokenWarning } from '../components/ui';
 import GoalProgress from '../components/GoalProgress';
+import { Icon } from '../components/Icon';
 
 export default function Insights() {
   const { can } = useAuth();
@@ -24,7 +25,7 @@ export default function Insights() {
   return (
     <div className="space-y-5">
       <PageHeader title="Insights" right={
-        <Link to={`/insights/report?range=${range}&platform=${platform}`} className="btn btn-dark text-sm">📄 Report</Link>
+        <Link to={`/insights/report?range=${range}&platform=${platform}`} className="btn btn-dark text-sm"><Icon name="file" size={16} />Report</Link>
       } />
 
       <div className="flex flex-wrap gap-2">
@@ -152,7 +153,7 @@ function PostRow({ p, onTagged }: { p: SocialPost; onTagged: () => void }) {
       <a href={p.permalink ?? '#'} target="_blank" rel="noreferrer" className="shrink-0">
         {p.thumbnail_url
           ? <img src={p.thumbnail_url} alt="" className="h-20 w-20 rounded-lg object-cover bg-stone-200" loading="lazy" />
-          : <div className="h-20 w-20 rounded-lg bg-stone-200 grid place-items-center text-2xl">{p.platform === 'instagram' ? '📸' : '📘'}</div>}
+          : <div className="h-20 w-20 rounded-lg bg-stone-100 text-stone-400 grid place-items-center"><Icon name="image" size={24} /></div>}
       </a>
       <div className="min-w-0 flex-1">
         <div className="text-[11px] text-stone-500 font-semibold">
@@ -224,8 +225,7 @@ function Connection({ accounts, onChange }: { accounts: SocialAccount[]; onChang
             <div className="text-xs mt-0.5">
               <b>Token</b>{' '}
               <span className={{ ok: 'text-emerald-700', warning: 'text-amber-700', invalid: 'text-red-600', unknown: 'text-stone-500' }[accounts[0].token_status]}>
-                {accounts[0].token_status === 'ok' ? '✓ ' : accounts[0].token_status === 'unknown' ? '' : '⚠️ '}
-                {accounts[0].token_message ?? 'Not checked yet'}
+                                {accounts[0].token_message ?? 'Not checked yet'}
               </span>
               {accounts[0].token_checked_at && <span className="text-stone-500"> · checked {fmtDateTime(accounts[0].token_checked_at)}</span>}
             </div>

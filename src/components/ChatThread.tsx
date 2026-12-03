@@ -8,6 +8,7 @@ import { fmtDateTime } from '../lib/format';
 import { prepareFile, signedUrl, uploadFile } from '../lib/upload';
 import type { Message, Profile } from '../lib/types';
 import { Avatar } from './ui';
+import { Icon } from './Icon';
 
 const MENTION_RE = /@([a-z0-9._-]+)/gi;
 
@@ -109,7 +110,7 @@ export default function ChatThread({ chatId, allowInternal = false, compact = fa
     // above the tab bar. On a request page (compact) it's a scrolling box.
     <div className={`flex flex-col ${compact ? '' : 'min-h-[calc(100dvh-14rem)]'}`}>
       <div ref={list} className={`space-y-3 flex-1 ${compact ? 'max-h-[28rem] overflow-y-auto pr-1' : ''}`}>
-        {messages.length === 0 && <p className="text-sm text-stone-500 py-4 text-center">No messages yet — say hi 👋</p>}
+        {messages.length === 0 && <p className="text-sm text-stone-500 py-4 text-center">No messages yet.</p>}
         {messages.map((m, i) => {
           const mine = m.author_id === me?.id;
           const author = person(m.author_id);
@@ -120,13 +121,13 @@ export default function ChatThread({ chatId, allowInternal = false, compact = fa
               <div className={`max-w-[80%] min-w-0 ${mine ? 'items-end' : 'items-start'} flex flex-col`}>
                 {showName && (
                   <div className="text-[11px] text-stone-500 mb-0.5">
-                    {mine ? 'You' : author?.full_name ?? 'Someone'}{m.via === 'claude' && ' · via Claude ✳︎'} · {fmtDateTime(m.created_at)}
+                    {mine ? 'You' : author?.full_name ?? 'Someone'}{m.via === 'claude' && ' · via Claude'} · {fmtDateTime(m.created_at)}
                   </div>
                 )}
                 <div className={`rounded-2xl px-3 py-2 text-[15px] break-words whitespace-pre-wrap ${
                   m.internal ? 'bg-amber-100 text-amber-950 border border-amber-300'
                   : mine ? 'bg-blue text-white' : 'bg-white border border-line'}`}>
-                  {m.internal && <div className="text-[10px] font-bold uppercase tracking-wide mb-0.5">🔒 Media team only</div>}
+                  {m.internal && <div className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide mb-0.5"><Icon name="lock" size={11} />Media team only</div>}
                   {m.body && <MessageText body={m.body} mine={mine && !m.internal} />}
                   {m.attachment_path && <ChatImage path={m.attachment_path} />}
                 </div>
@@ -156,18 +157,18 @@ export default function ChatThread({ chatId, allowInternal = false, compact = fa
           </ul>
         )}
         {file && (
-          <div className="mb-2 text-sm flex items-center gap-2">📎 <span className="truncate">{file.name}</span>
+          <div className="mb-2 text-sm flex items-center gap-2"><Icon name="paperclip" size={16} className="text-stone-500" /><span className="truncate">{file.name}</span>
             <button className="text-red-600" onClick={() => setFile(null)}>remove</button></div>
         )}
         {canInternal && (
           <label className="flex items-center gap-2 text-sm mb-2">
             <input type="checkbox" checked={internal} onChange={(e) => setInternal(e.target.checked)} />
-            🔒 Internal note (hidden from the requester)
+            <Icon name="lock" size={14} className="text-stone-500" />Internal note (hidden from the requester)
           </label>
         )}
         <div className="flex items-end gap-2">
           <label className="btn btn-ghost px-3 shrink-0 cursor-pointer" aria-label="Attach photo">
-            📷<input type="file" accept="image/*" className="hidden"
+            <Icon name="camera" size={18} /><input type="file" accept="image/*" className="hidden"
               onChange={(e) => { setFile(e.target.files?.[0] ?? null); e.target.value = ''; }} />
           </label>
           <textarea ref={box} rows={1} className="input resize-none max-h-40 min-h-[2.9rem]" placeholder="Message…"

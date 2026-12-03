@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { supabase } from './supabase';
 import { useAuth } from './auth';
 import type { Notice } from './types';
+import type { IconName } from '../components/Icon';
 
 type Ctx = { notices: Notice[]; unread: number; markRead: (ids?: number[]) => Promise<void>; reload: () => Promise<void> };
 const NoticeCtx = createContext<Ctx>({ notices: [], unread: 0, markRead: async () => {}, reload: async () => {} });
@@ -42,6 +43,6 @@ export function NotificationsProvider({ children }: { children: ReactNode }) {
   return <NoticeCtx.Provider value={{ notices, unread, markRead, reload }}>{children}</NoticeCtx.Provider>;
 }
 
-export const NOTICE_ICON: Record<string, string> = {
-  'request.new': '📥', 'request.approved': '✅', 'request.status': '🔄', 'calendar.assigned': '📅', 'request.assigned': '🙋', 'chat.mention': '💬',
+export const NOTICE_ICON: Record<string, IconName> = {
+  'request.new': 'inbox', 'request.approved': 'check', 'request.status': 'refresh', 'calendar.assigned': 'calendar', 'request.assigned': 'user', 'chat.mention': 'chat',
 };

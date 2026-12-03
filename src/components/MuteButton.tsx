@@ -1,7 +1,8 @@
-// 🔔 / 🔕 for one chat: muted chats send no phone notifications (except @mentions).
+// Mute toggle for one chat: muted chats send no phone notifications (except @mentions).
 import { useEffect, useState } from 'react';
 import { useAuth } from '../lib/auth';
 import { supabase } from '../lib/supabase';
+import { Icon } from './Icon';
 
 export default function MuteButton({ chatId, className = '' }: { chatId: string; className?: string }) {
   const { me } = useAuth();
@@ -24,7 +25,7 @@ export default function MuteButton({ chatId, className = '' }: { chatId: string;
   return (
     <button type="button" onClick={toggle} className={`btn btn-ghost text-sm ${className}`}
       aria-pressed={muted} title={muted ? 'Muted: no phone notifications except @mentions' : 'Mute phone notifications for this chat'}>
-      {muted ? '🔕 Muted' : '🔔 Mute'}
+      <Icon name={muted ? 'bellOff' : 'bell'} size={16} />{muted ? 'Muted' : 'Mute'}
     </button>
   );
 }

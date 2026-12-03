@@ -8,6 +8,7 @@ import ChatThread from '../components/ChatThread';
 import MemberPicker from '../components/MemberPicker';
 import MuteButton from '../components/MuteButton';
 import { Avatar, ErrorNote } from '../components/ui';
+import { Icon } from '../components/Icon';
 
 type ChatInfo = { id: string; kind: string; name: string | null; request_id: string | null; created_by: string | null; is_default: boolean };
 
@@ -46,12 +47,12 @@ export default function ChatRoom() {
   return (
     <div className="max-w-2xl">
       <div className="flex items-center gap-3 mb-4">
-        <button className="btn btn-ghost px-3" onClick={() => nav('/chat')} aria-label="Back to chats">←</button>
+        <button className="btn btn-ghost px-3" onClick={() => nav('/chat')} aria-label="Back to chats"><Icon name="arrowLeft" size={18} /></button>
         {other && <Avatar person={other} size={36} />}
         <div className="min-w-0 flex-1">
           <h1 className="h-display text-2xl truncate">{title}</h1>
           {chat.kind === 'group' && <div className="text-xs text-stone-500">{chat.is_default ? 'Everyone' : `${members.length} member${members.length === 1 ? '' : 's'}`}</div>}
-          {chat.kind === 'request' && req && <Link to={`/r/${req.number}`} className="text-xs text-blue underline">Open request →</Link>}
+          {chat.kind === 'request' && req && <Link to={`/r/${req.number}`} className="text-xs text-blue underline">Open request</Link>}
         </div>
         <MuteButton chatId={chat.id} className="shrink-0 !px-2.5" />
         {canManage && <button className="btn btn-ghost text-sm shrink-0" onClick={() => setEditing(!editing)}>{editing ? 'Done' : 'Members'}</button>}

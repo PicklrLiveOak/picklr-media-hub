@@ -15,12 +15,12 @@ export type Status = (typeof STATUSES)[number];
 // Tailwind classes for status chips
 export const STATUS_STYLE: Record<string, string> = {
   'New': 'bg-blue text-white',
-  'In Strategy': 'bg-violet-100 text-violet-900',
-  'Ready for Execution': 'bg-amber-100 text-amber-900',
-  'In Production': 'bg-orange-100 text-orange-900',
-  'Scheduled': 'bg-sky-100 text-sky-900',
-  'Posted': 'bg-emerald-100 text-emerald-900',
-  'On Hold': 'bg-stone-200 text-stone-700',
+  'In Strategy': 'bg-blue/10 text-blue',
+  'Ready for Execution': 'bg-ink text-cream',
+  'In Production': 'bg-ink/10 text-ink',
+  'Scheduled': 'bg-white text-blue border border-blue',
+  'Posted': 'bg-emerald-50 text-emerald-800',
+  'On Hold': 'bg-stone-200 text-stone-600',
 };
 
 export const PRIORITY_STYLE: Record<string, string> = {
@@ -69,7 +69,7 @@ export const CALENDAR_DOT: Record<string, string> = {
 
 export const LIBRARY_KINDS = ['Script', 'Hook', 'Shot list', 'Caption', 'Template', 'Notes', 'Other'] as const;
 export const LIBRARY_STYLE: Record<string, string> = {
-  Script: 'bg-blue text-white', Hook: 'bg-amber-100 text-amber-900', 'Shot list': 'bg-sky-100 text-sky-900',
-  Caption: 'bg-violet-100 text-violet-900', Template: 'bg-emerald-100 text-emerald-900', Notes: 'bg-stone-200 text-stone-800',
-  Other: 'bg-stone-100 text-stone-700',
+  Script: 'bg-blue text-white', Hook: 'bg-blue/10 text-blue', 'Shot list': 'bg-ink text-cream',
+  Caption: 'bg-ink/10 text-ink', Template: 'bg-white text-ink border border-line', Notes: 'bg-stone-200 text-stone-700',
+  Other: 'bg-stone-100 text-stone-600',
 };

@@ -468,6 +468,7 @@ await check('being assigned to a request notifies you', async () => {
   await as('admin', 'insert into request_assignees values ($1, $2)', [nr.id, U.staff]);
   const n = await as('staff', `select * from notifications where kind='request.assigned' and link=$1`, [`/r/${nr.number}`]);
   expect(n.length === 1 && n[0].actor_id === U.admin, JSON.stringify(n));
+  expect(n[0].title === "You're assigned to Notify test", `title was ${n[0].title}`);
 });
 await check('status changes notify the requester and everyone assigned', async () => {
   await as('admin', `update requests set status='In Strategy' where id=$1`, [nr.id]);

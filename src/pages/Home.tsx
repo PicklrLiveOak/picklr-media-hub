@@ -12,6 +12,7 @@ import type { MediaRequest } from '../lib/types';
 import RequestCard from '../components/RequestCard';
 import ChatThread from '../components/ChatThread';
 import { NoticeRow } from './Notifications';
+import { Icon } from '../components/Icon';
 
 export default function Home() {
   const { me, can } = useAuth();
@@ -53,7 +54,7 @@ export default function Home() {
       </div>
 
       {can('section.requests') && (
-        <Link to="/new" className="btn btn-primary w-full text-lg py-4">＋ New media request</Link>
+        <Link to="/new" className="btn btn-primary w-full text-lg py-4"><Icon name="plus" size={20} />New media request</Link>
       )}
 
       <div className="grid lg:grid-cols-2 gap-5 items-start">
@@ -95,14 +96,14 @@ export default function Home() {
           <div className="space-y-5 min-w-0">
             {general && (
               <section className="card p-4">
-                <SectionTitle title="📌 General chat" to={`/chat/${general.id}`} link="Open" />
+                <SectionTitle title="General chat" to={`/chat/${general.id}`} link="Open" />
                 <ChatThread chatId={general.id} compact />
               </section>
             )}
             {totalUnread > 0 && (
               <Link to="/chat" className="card flex items-center justify-between p-3 border-blue">
-                <span className="font-semibold">💬 {totalUnread} unread message{totalUnread === 1 ? '' : 's'} in your chats</span>
-                <span className="text-blue text-sm">Open →</span>
+                <span className="flex items-center gap-2 font-semibold"><Icon name="chat" size={18} className="text-blue" />{totalUnread} unread message{totalUnread === 1 ? '' : 's'} in your chats</span>
+                <span className="flex items-center gap-1 text-blue text-sm font-semibold">Open<Icon name="arrowRight" size={14} /></span>
               </Link>
             )}
           </div>
@@ -127,7 +128,7 @@ function Queue({ title, hint, items }: { title: string; hint: string; items: Med
       <SectionTitle title={`${title} (${items.length})`} to="/board" link="Board" />
       <p className="text-xs text-stone-500 -mt-1 mb-2">{hint}</p>
       {items.length === 0
-        ? <p className="text-sm text-stone-500">All clear ✨</p>
+        ? <p className="text-sm text-stone-500">Nothing waiting.</p>
         : <div className="space-y-2">{items.slice(0, 5).map((r) => <RequestCard key={r.id} r={r} />)}</div>}
       {items.length > 5 && <Link to="/board" className="text-sm text-blue underline mt-1 inline-block">+{items.length - 5} more on the board</Link>}
     </section>

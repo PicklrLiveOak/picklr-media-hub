@@ -7,6 +7,7 @@ import { ACCEPT, prepareFile, uploadFile } from '../lib/upload';
 import type { DriveLink } from '../lib/types';
 import { ErrorNote, Field, PageHeader } from '../components/ui';
 import LinksEditor, { cleanLinks } from '../components/LinksEditor';
+import { Icon } from '../components/Icon';
 
 export default function NewRequest() {
   const { me, team, departments, can, deptName, requestTypes } = useAuth();
@@ -108,7 +109,7 @@ export default function NewRequest() {
         <span className="label">Images or PDFs (max 10 MB each)</span>
         {/* Styled button instead of the browser's file box (which is too wide on small phones) */}
         <label className="btn btn-ghost text-sm cursor-pointer">
-          📎 Add images / PDFs
+          <Icon name="paperclip" size={16} />Add images / PDFs
           <input type="file" accept={ACCEPT} multiple className="hidden"
             onChange={(e) => { setFiles([...files, ...Array.from(e.target.files ?? [])]); e.target.value = ''; }} />
         </label>
@@ -125,7 +126,7 @@ export default function NewRequest() {
       </div>
 
       <div>
-        <span className="label">Video or big files → Google Drive links</span>
+        <span className="label">Video or large files: Google Drive links</span>
         <LinksEditor links={links} onChange={setLinks} />
       </div>
 

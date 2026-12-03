@@ -1,6 +1,7 @@
 // All my notifications. Tapping one opens it and marks it read.
 import { useNavigate } from 'react-router-dom';
 import { NOTICE_ICON, useNotifications } from '../lib/notifications';
+import { Icon } from '../components/Icon';
 import { fmtDateTime } from '../lib/format';
 import type { Notice } from '../lib/types';
 import { PageHeader } from '../components/ui';
@@ -23,7 +24,7 @@ export function NoticeRow({ n }: { n: Notice }) {
     <li>
       <button onClick={() => { markRead([n.id]); if (n.link) nav(n.link); }}
         className={`card w-full flex items-start gap-3 p-3 text-left hover:border-blue ${n.read_at ? 'opacity-70' : 'border-blue'}`}>
-        <span className="text-xl leading-none mt-0.5">{NOTICE_ICON[n.kind] ?? '🔔'}</span>
+        <span className={`mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-full ${n.read_at ? 'bg-stone-100 text-stone-500' : 'bg-blue/10 text-blue'}`}><Icon name={NOTICE_ICON[n.kind] ?? 'bell'} size={16} /></span>
         <span className="min-w-0 flex-1">
           <span className={`block ${n.read_at ? 'font-semibold' : 'font-bold'}`}>{n.title}</span>
           {n.body && <span className="block text-sm text-stone-600 truncate">{n.body}</span>}
