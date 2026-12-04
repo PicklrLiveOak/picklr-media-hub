@@ -31,7 +31,16 @@ const VIEW_KEY = 'picklr.ideas.view';
 
 export default function Ideas() {
   const { me, can } = useAuth();
-  const canAI = can('ideas.ai');
+  // In-app Claude needs the ANTHROPIC_API_KEY secret; without it the panel is a
+  // quick-capture box and Claude works through the Claude app connector instead.
+  const [aiReady, setAiReady] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (!can('ideas.ai')) { setAiReady(false); return; }
+    supabase.functions.invoke('ideas-ai', { body: { status: true } })
+      .then(({ data }) => setAiReady(!!(data as { ready?: boolean })?.ready), () => setAiReady(false));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const canAI = can('ideas.ai') && aiReady === true;
+  const canConnector = can('claude.connect');
   const [ideas, setIdeas] = useState<Idea[] | null>(null);
   const [links, setLinks] = useState<IdeaLink[]>([]);
   const [msgs, setMsgs] = useState<IdeaMessage[]>([]);
@@ -164,12 +173,12 @@ export default function Ideas() {
             <span className="grid place-items-center h-8 w-8 rounded-full bg-blue text-white"><Icon name="sparkles" size={18} /></span>
             <div className="flex-1 min-w-0">
               <div className="font-bold leading-tight">{canAI ? 'Brain dump with Claude' : 'Quick capture'}</div>
-              <div className="text-[11px] text-cream/60 leading-tight">{canAI ? 'Say anything. It sorts, links and plans.' : 'Ask the admin for Claude in Ideas'}</div>
+              <div className="text-[11px] text-cream/60 leading-tight">{canAI ? 'Say anything. It sorts, links and plans.' : 'Jot ideas here; organize them with Claude'}</div>
             </div>
             {msgs.length > 0 && <button className="text-cream/60 hover:text-cream text-xs font-semibold" onClick={clearChat}>Clear</button>}
           </div>
 
-          <ChatLog msgs={msgs} thinking={thinking} canAI={canAI} onPick={(p) => ask(p)} />
+          <ChatLog msgs={msgs} thinking={thinking} canAI={canAI} canConnector={canConnector} onPick={(p) => ask(p)} />
 
           {chatError && <p className="mx-3 mb-2 rounded-lg bg-red-50 text-red-700 text-sm p-2">{chatError}</p>}
 
@@ -264,7 +273,7 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
 }
 
 // ---------- Chat log ----------
-function ChatLog({ msgs, thinking, canAI, onPick }: { msgs: IdeaMessage[]; thinking: boolean; canAI: boolean; onPick: (p: string) => void }) {
+function ChatLog({ msgs, thinking, canAI, canConnector, onPick }: { msgs: IdeaMessage[]; thinking: boolean; canAI: boolean; canConnector: boolean; onPick: (p: string) => void }) {
   const end = useRef<HTMLDivElement>(null);
   useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); }, [msgs.length, thinking]);
 
@@ -278,6 +287,7 @@ function ChatLog({ msgs, thinking, canAI, onPick }: { msgs: IdeaMessage[]; think
             ? 'Type or dictate everything you’ve been thinking about: half-ideas, rants, lists. Claude turns it into a board, links what belongs together, ranks it and plans the next move.'
             : 'Type an idea and tap +. It lands on your board as a Spark.'}</p>
         </div>
+        {!canAI && <ClaudeAppCard canConnector={canConnector} />}
         {canAI && (
           <div className="space-y-2">
             <p className="label text-center !text-stone-500">Try one</p>
@@ -323,6 +333,28 @@ function ChatLog({ msgs, thinking, canAI, onPick }: { msgs: IdeaMessage[]; think
         </div>
       )}
       <div ref={end} />
+    </div>
+  );
+}
+
+// Shown when in-app Claude isn't set up: use Claude on your phone through the connector
+function ClaudeAppCard({ canConnector }: { canConnector: boolean }) {
+  return (
+    <div className="rounded-xl border border-line bg-cream p-3 space-y-2 text-sm">
+      <div className="font-bold flex items-center gap-1.5"><Icon name="sparkles" size={16} className="text-blue" />Organize with Claude on your phone</div>
+      {canConnector ? (
+        <>
+          <p className="text-stone-600">Open the Claude app (with the Picklr Media Hub connector on) and talk it out. Claude adds, sorts, links, prioritizes and plans right here. Try:</p>
+          <ul className="space-y-1">
+            {['“Add these to my ideas in Media Hub: …”', '“Organize and prioritize my Media Hub ideas.”', '“Find connections between my ideas.”', '“Make a plan for my Now ideas this week.”'].map((t) => (
+              <li key={t} className="rounded-lg bg-white border border-line px-2.5 py-1.5">{t}</li>
+            ))}
+          </ul>
+          <p className="text-xs text-stone-500">Not connected yet? Claude → Settings → Connectors → Picklr Media Hub. Ideas you jot here show up for Claude too.</p>
+        </>
+      ) : (
+        <p className="text-stone-600">Ask the admin to turn on <b>Use Claude as an assistant</b> for you, then add the Picklr Media Hub connector in the Claude app.</p>
+      )}
     </div>
   );
 }

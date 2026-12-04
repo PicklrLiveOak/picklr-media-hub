@@ -101,6 +101,53 @@ async function resolveChat(ctx: Ctx, to: string) {
   return { id: data as string, label: `DM with ${person.full_name}`, kind: 'dm' };
 }
 
+
+// ---------- ideas helpers -------------------------------------------------------
+const IDEA_STATUSES = ['Spark', 'Exploring', 'Planned', 'Doing', 'Done', 'Parked'];
+const IDEA_PRIORITIES = ['Now', 'Next', 'Later', 'Someday'];
+const IDEA_PROPS = {
+  title: { type: 'string', description: 'Short, punchy name (under 80 chars)' },
+  body: { type: 'string', description: 'Notes: the idea in my words, cleaned up' },
+  category: { type: 'string', description: 'Short theme bucket, e.g. Content, Events, Growth, Community, Ops. Reuse existing ones.' },
+  tags: { type: 'array', items: { type: 'string' } },
+  status: { type: 'string', enum: IDEA_STATUSES, description: 'Stage: Spark (raw), Exploring, Planned (has a plan), Doing, Done, Parked (not now)' },
+  priority: { type: 'string', enum: IDEA_PRIORITIES, description: 'Now = next couple of weeks (keep to 3–5), Next, Later, Someday' },
+  impact: { type: 'integer', minimum: 1, maximum: 5, description: '1 small … 5 huge payoff' },
+  effort: { type: 'integer', minimum: 1, maximum: 5, description: '1 an hour … 5 a big project' },
+  pillar: { type: 'string', description: 'A content pillar (get_options), only when it clearly fits' },
+  target_date: { type: 'string', description: 'YYYY-MM-DD' },
+};
+
+/** Editable idea fields from tool input, checked. */
+function ideaFields(a: Json) {
+  const row: Json = {};
+  for (const k of ['title', 'body', 'category', 'pillar'] as const) if (typeof a[k] === 'string') row[k] = a[k].trim() || (k === 'body' ? '' : null);
+  if (row.title === null) delete row.title;
+  if (Array.isArray(a.tags)) row.tags = a.tags.map((t: string) => String(t).replace(/^#/, '').trim().toLowerCase()).filter(Boolean).slice(0, 12);
+  if (a.status !== undefined) { if (!IDEA_STATUSES.includes(a.status)) throw new Error(`status must be one of ${IDEA_STATUSES.join(', ')}`); row.status = a.status; }
+  if (a.priority !== undefined) { if (a.priority !== null && !IDEA_PRIORITIES.includes(a.priority)) throw new Error(`priority must be one of ${IDEA_PRIORITIES.join(', ')}`); row.priority = a.priority; }
+  for (const k of ['impact', 'effort'] as const) if (a[k] !== undefined && a[k] !== null) {
+    const n = Number(a[k]); if (!(n >= 1 && n <= 5)) throw new Error(`${k} must be 1–5`); row[k] = Math.round(n);
+  }
+  if (a.target_date !== undefined) row.target_date = a.target_date || null;
+  return row;
+}
+
+/** Find an idea I can see by its ref (first characters of its id); mine=true also requires that I own it. */
+async function findIdea(ctx: Ctx, ref: string, mine = false) {
+  const key = String(ref ?? '').trim().replace(/^#/, '').toLowerCase();
+  const full = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(key);
+  if (!full && !/^[0-9a-f]{8}$/.test(key)) throw new Error(`"${ref}" isn't an idea ref. Use the 8-character ref from list_ideas.`);
+  const q = ctx.db.from('ideas').select('*');
+  const { data, error } = full ? await q.eq('id', key)
+    : await q.gte('id', `${key}-0000-0000-0000-000000000000`).lte('id', `${key}-ffff-ffff-ffff-ffffffffffff`).limit(2);
+  if (error) throw error;
+  const hit = ((data ?? []) as Json[]).find((i) => i.id.startsWith(key));
+  if (!hit) throw new Error(`No idea with ref "${ref}" (or you can't see it).`);
+  if (mine && hit.owner_id !== ctx.me.id) throw new Error(`"${hit.title}" belongs to ${nameOf(ctx.team, hit.owner_id)}; only they can change it.`);
+  return hit;
+}
+
 // ---------- tools -------------------------------------------------------------
 const AS = { type: 'string', enum: ['me', 'claude'], description: 'Act as the signed-in person ("me", default) or as the separate Claude account ("claude", admin only).' };
 
@@ -347,34 +394,170 @@ const TOOLS: { name: string; description: string; inputSchema: Json; write?: boo
   },
   {
     name: 'list_ideas',
-    description: "My Ideas board (the Ideas page): my own ideas plus ideas teammates shared, with stage, priority, impact/effort, next steps and connections.",
-    inputSchema: { type: 'object', properties: { search: { type: 'string' }, priority: { type: 'string', enum: ['Now', 'Next', 'Later', 'Someday'] } } },
+    description: "Read my Ideas board (the Ideas page in Media Hub): my own ideas plus ideas teammates shared, with ref, stage, priority, impact/effort, category, notes, next steps, plan and connections. Call this before organizing, prioritizing, connecting or planning, and before adding ideas (to avoid duplicates).",
+    inputSchema: { type: 'object', properties: {
+      search: { type: 'string' }, priority: { type: 'string', enum: IDEA_PRIORITIES },
+      include_archived: { type: 'boolean' },
+    } },
     annotations: { readOnlyHint: true },
     async run(ctx, a) {
-      let q = ctx.db.from('ideas').select('id, owner_id, title, body, category, tags, status, priority, impact, effort, target_date, next_steps, visibility').eq('archived', false)
-        .order('updated_at', { ascending: false }).limit(100);
+      let q = ctx.db.from('ideas').select('*').order('updated_at', { ascending: false }).limit(300);
+      if (!a.include_archived) q = q.eq('archived', false);
       if (a.priority) q = q.eq('priority', a.priority);
-      if (a.search) q = q.or(`title.ilike.%${String(a.search).replace(/[%,()]/g, ' ')}%,body.ilike.%${String(a.search).replace(/[%,()]/g, ' ')}%`);
-      const { data, error } = await q;
+      const [{ data, error }, { data: links }] = await Promise.all([q, ctx.db.from('idea_links').select('a_id, b_id, reason')]);
       if (error) throw error;
-      if (!data?.length) return { note: 'No ideas (or no access to Ideas).', link: `${APP_URL}/ideas` };
-      return { link: `${APP_URL}/ideas`, ideas: (data as Json[]).map((i) => ({ title: i.title, mine: i.owner_id === ctx.me.id, shared: i.visibility === 'team',
-        status: i.status, priority: i.priority, impact: i.impact, effort: i.effort, category: i.category, target: i.target_date,
-        notes: (i.body ?? '').slice(0, 300), next_steps: (i.next_steps ?? []).map((s: Json) => `${s.done ? '[x]' : '[ ]'} ${s.text}`) })) };
+      let ideas = (data ?? []) as Json[];
+      if (a.search) { const s = String(a.search).toLowerCase(); ideas = ideas.filter((i) => `${i.title} ${i.body} ${(i.tags ?? []).join(' ')} ${i.category ?? ''}`.toLowerCase().includes(s)); }
+      if (!ideas.length) return { note: 'No ideas yet (or no access to Ideas). Use add_ideas to capture some.', link: `${APP_URL}/ideas` };
+      const titleOf = (id: string) => ideas.find((i) => i.id === id)?.title;
+      return {
+        link: `${APP_URL}/ideas`,
+        ideas: ideas.map((i) => ({
+          ref: i.id.slice(0, 8), title: i.title, owner: i.owner_id === ctx.me.id ? 'me' : nameOf(ctx.team, i.owner_id), shared: i.visibility === 'team',
+          stage: i.status, priority: i.priority, impact: i.impact, effort: i.effort, category: i.category, tags: i.tags, pillar: i.pillar,
+          target_date: i.target_date, archived: i.archived || undefined, notes: i.body || undefined,
+          next_steps: (i.next_steps ?? []).length ? i.next_steps : undefined, plan: i.plan || undefined, has_request: !!i.request_id || undefined,
+        })),
+        connections: ((links ?? []) as Json[]).filter((l) => titleOf(l.a_id) && titleOf(l.b_id))
+          .map((l) => ({ a: l.a_id.slice(0, 8), b: l.b_id.slice(0, 8), between: `${titleOf(l.a_id)} ↔ ${titleOf(l.b_id)}`, reason: l.reason })),
+      };
     },
   },
   {
-    name: 'capture_idea',
-    description: 'Drop a new idea on my Ideas board (private to me unless share is true). Use when I say "add that to my ideas".',
-    inputSchema: { type: 'object', properties: { title: { type: 'string' }, notes: { type: 'string' }, category: { type: 'string' },
-      share: { type: 'boolean', description: 'Share with the team' } }, required: ['title'] },
+    name: 'add_ideas',
+    description: 'Capture new ideas on my Ideas board. Split a brain dump into separate ideas: short punchy title, my details cleaned up in notes (nothing lost), a category, a few tags, and a first guess at impact/effort. New ideas start as stage "Spark" and are private unless share is true. Update an existing idea instead of adding a duplicate.',
+    inputSchema: { type: 'object', properties: { ideas: { type: 'array', items: { type: 'object', properties: { ...IDEA_PROPS, share: { type: 'boolean', description: 'Share with the team (default private)' } }, required: ['title'] } } }, required: ['ideas'] },
     write: true,
     async run(ctx, a) {
-      const { data, error } = await ctx.db.from('ideas').insert({ title: String(a.title).slice(0, 200), body: a.notes ?? '', category: a.category ?? null,
-        visibility: a.share ? 'team' : 'private' }).select('id').single();
+      const rows = ((a.ideas ?? []) as Json[]).slice(0, 25).map((x) => ({ ...ideaFields(x), title: String(x.title).slice(0, 200), visibility: x.share ? 'team' : 'private' }));
+      if (!rows.length) throw new Error('No ideas given.');
+      const { data, error } = await ctx.db.from('ideas').insert(rows, { defaultToNull: false }).select('id, title');
       if (error) throw error;
-      await log(ctx, 'idea.create', a.share ? `shared idea "${a.title}"` : 'captured a private idea', { type: 'idea', id: data.id });
-      return { ok: true, link: `${APP_URL}/ideas` };
+      await log(ctx, 'ideas.add', `added ${rows.length} idea${rows.length > 1 ? 's' : ''}`, { type: 'idea', id: data![0].id });
+      return { ok: true, added: (data as Json[]).map((i) => ({ ref: i.id.slice(0, 8), title: i.title })), link: `${APP_URL}/ideas` };
+    },
+  },
+  {
+    name: 'update_idea',
+    description: 'Change one of my ideas: retitle, rewrite notes or append to them, set stage/priority/impact/effort/category/tags/pillar/target date, replace the next-steps checklist, write a plan, share it with the team or make it private, or archive/restore it.',
+    inputSchema: { type: 'object', properties: {
+      ref: { type: 'string', description: 'The idea ref from list_ideas' }, ...IDEA_PROPS,
+      append_notes: { type: 'string', description: 'Text to add under the existing notes' },
+      next_steps: { type: 'array', items: { type: 'object', properties: { text: { type: 'string' }, done: { type: 'boolean' } }, required: ['text'] },
+        description: 'Replaces the whole checklist (3–7 small concrete steps, first one doable today). Keep finished steps marked done.' },
+      plan: { type: 'string', description: 'Short practical plan: goal, steps, timeline, who, what success looks like.' },
+      share: { type: 'boolean', description: 'true = shared with team, false = only me' },
+      archived: { type: 'boolean' },
+    }, required: ['ref'] },
+    write: true,
+    async run(ctx, a) {
+      const i = await findIdea(ctx, a.ref, true);
+      const row = ideaFields(a);
+      if (typeof a.plan === 'string') row.plan = a.plan;
+      if (Array.isArray(a.next_steps)) row.next_steps = a.next_steps.slice(0, 20).map((s: Json) => ({ text: String(s.text ?? s), done: !!s.done })).filter((s: Json) => s.text);
+      if (typeof a.append_notes === 'string' && a.append_notes.trim()) row.body = `${row.body ?? i.body}\n\n${a.append_notes.trim()}`.trim();
+      if (typeof a.share === 'boolean') row.visibility = a.share ? 'team' : 'private';
+      if (typeof a.archived === 'boolean') row.archived = a.archived;
+      if (!Object.keys(row).length) return 'Nothing to change.';
+      const { error } = await ctx.db.from('ideas').update(row).eq('id', i.id);
+      if (error) throw error;
+      await log(ctx, 'ideas.update', i.visibility === 'team' || row.visibility === 'team' ? `updated idea "${row.title ?? i.title}"` : 'updated a private idea', { type: 'idea', id: i.id });
+      return { ok: true, ref: i.id.slice(0, 8), changed: Object.keys(row) };
+    },
+  },
+  {
+    name: 'organize_ideas',
+    description: 'Apply many idea changes in one go (for "organize / prioritize / plan everything"): each item is a ref plus the fields to set, same fields as update_idea. Much faster than calling update_idea repeatedly.',
+    inputSchema: { type: 'object', properties: { changes: { type: 'array', items: { type: 'object', properties: {
+      ref: { type: 'string' }, ...IDEA_PROPS,
+      next_steps: { type: 'array', items: { type: 'object', properties: { text: { type: 'string' }, done: { type: 'boolean' } }, required: ['text'] } },
+      plan: { type: 'string' },
+    }, required: ['ref'] } } }, required: ['changes'] },
+    write: true,
+    async run(ctx, a) {
+      const done: string[] = []; const failed: string[] = [];
+      for (const c of ((a.changes ?? []) as Json[]).slice(0, 60)) {
+        try {
+          const i = await findIdea(ctx, c.ref, true);
+          const row = ideaFields(c);
+          if (typeof c.plan === 'string') row.plan = c.plan;
+          if (Array.isArray(c.next_steps)) row.next_steps = c.next_steps.slice(0, 20).map((s: Json) => ({ text: String(s.text ?? s), done: !!s.done })).filter((s: Json) => s.text);
+          if (!Object.keys(row).length) continue;
+          const { error } = await ctx.db.from('ideas').update(row).eq('id', i.id);
+          if (error) throw error;
+          done.push(i.title);
+        } catch (e) { failed.push(`${c.ref}: ${(e as Error).message}`); }
+      }
+      if (done.length) await log(ctx, 'ideas.organize', `organized ${done.length} idea${done.length > 1 ? 's' : ''}`);
+      return { ok: !failed.length, updated: done.length, failed: failed.length ? failed : undefined, link: `${APP_URL}/ideas` };
+    },
+  },
+  {
+    name: 'connect_ideas',
+    description: 'Link ideas that belong together, share an audience/event/format, or where one unlocks another. Each link needs a short reason. At least one idea in each pair must be mine; the other can be a teammate\'s shared idea.',
+    inputSchema: { type: 'object', properties: { links: { type: 'array', items: { type: 'object', properties: {
+      a: { type: 'string' }, b: { type: 'string' }, reason: { type: 'string' } }, required: ['a', 'b', 'reason'] } } }, required: ['links'] },
+    write: true,
+    async run(ctx, a) {
+      const rows = [];
+      for (const l of ((a.links ?? []) as Json[]).slice(0, 40)) {
+        const [x, y] = [(await findIdea(ctx, l.a)).id, (await findIdea(ctx, l.b)).id].sort();
+        if (x === y) throw new Error('Cannot link an idea to itself.');
+        rows.push({ a_id: x, b_id: y, reason: String(l.reason ?? '').slice(0, 300) });
+      }
+      const { error } = await ctx.db.from('idea_links').upsert(rows, { onConflict: 'a_id,b_id', defaultToNull: false });
+      if (error) throw error;
+      return { ok: true, linked: rows.length };
+    },
+  },
+  {
+    name: 'disconnect_ideas',
+    description: 'Remove the link between two ideas.',
+    inputSchema: { type: 'object', properties: { a: { type: 'string' }, b: { type: 'string' } }, required: ['a', 'b'] },
+    write: true,
+    async run(ctx, a) {
+      const [x, y] = [(await findIdea(ctx, a.a)).id, (await findIdea(ctx, a.b)).id].sort();
+      const { error } = await ctx.db.from('idea_links').delete().eq('a_id', x).eq('b_id', y);
+      if (error) throw error;
+      return { ok: true };
+    },
+  },
+  {
+    name: 'merge_ideas',
+    description: 'Fold duplicate or overlapping ideas into one of mine: their notes and tags are added to the kept idea and the others are archived (restorable).',
+    inputSchema: { type: 'object', properties: { keep: { type: 'string' }, merge: { type: 'array', items: { type: 'string' } } }, required: ['keep', 'merge'] },
+    write: true,
+    async run(ctx, a) {
+      const keep = await findIdea(ctx, a.keep, true);
+      const others = [];
+      for (const r of (a.merge ?? []) as string[]) { const o = await findIdea(ctx, r, true); if (o.id !== keep.id) others.push(o); }
+      const body = [keep.body, ...others.map((o) => `— from "${o.title}": ${o.body ?? ''}`.trim())].filter(Boolean).join('\n\n').slice(0, 20000);
+      const tags = [...new Set([...(keep.tags ?? []), ...others.flatMap((o) => o.tags ?? [])])].slice(0, 12);
+      const { error } = await ctx.db.from('ideas').update({ body, tags }).eq('id', keep.id);
+      if (error) throw error;
+      const { error: e2 } = await ctx.db.from('ideas').update({ archived: true }).in('id', others.map((o) => o.id));
+      if (e2) throw e2;
+      return { ok: true, kept: keep.title, merged: others.map((o) => o.title) };
+    },
+  },
+  {
+    name: 'idea_to_request',
+    description: 'Turn one of my ideas into a real media request on the Board (only when I ask to make it happen / submit it). Links the request to the idea and moves the idea to Planned.',
+    inputSchema: { type: 'object', properties: {
+      ref: { type: 'string' }, type: { type: 'string', description: 'See get_options' }, details: { type: 'string' },
+      needed_by: { type: 'string', description: 'YYYY-MM-DD' }, priority: { type: 'string', enum: ['Low', 'Normal', 'High', 'Urgent'] },
+    }, required: ['ref', 'type'] },
+    write: true,
+    async run(ctx, a) {
+      const i = await findIdea(ctx, a.ref, true);
+      const row: Json = { title: i.title, type: a.type, details: a.details ?? (i.body || null), needed_by: a.needed_by ?? i.target_date ?? null, requester_id: ctx.me.id };
+      if (i.pillar) row.pillar = i.pillar;
+      if (a.priority) row.priority = a.priority;
+      const { data, error } = await ctx.db.from('requests').insert(row).select('id, number').single();
+      if (error) throw error;
+      await ctx.db.from('ideas').update({ request_id: data.id, status: ['Spark', 'Exploring'].includes(i.status) ? 'Planned' : i.status }).eq('id', i.id);
+      await log(ctx, 'request.create', `created #${data.number} ${i.title} from an idea`, { type: 'request', id: data.id });
+      return { ok: true, number: data.number, link: `${APP_URL}/r/${data.number}` };
     },
   },
   {
@@ -592,7 +775,7 @@ const unauthorized = (msg = 'Sign in required') => json({ error: 'invalid_token'
 const INSTRUCTIONS = `You are connected to Picklr Media Hub, the media department's tool at The Picklr Live Oak (a pickleball club in San Antonio, TX; times are America/Chicago).
 Requests flow: New → In Strategy (Strategy team writes the hook/brief/script into the request's brief) → approve_request → Ready for Execution → In Production → Scheduled → Posted.
 Call get_overview first. Use get_options for valid pillars and types. You act as the signed-in person by default; pass as:"claude" only when they ask you to act as the Claude account.
-Write scripts into the request's brief (update_request with brief_mode "append" unless asked to replace). Reusable scripts, hooks, shot lists, captions and templates live in the Library (list_library / save_library_doc); check it for past examples before drafting, and save good drafts there when asked. Each person also has a private Ideas board (list_ideas / capture_idea). Before sending chats on someone's behalf, confirm the wording unless they told you exactly what to send.`;
+Write scripts into the request's brief (update_request with brief_mode "append" unless asked to replace). Reusable scripts, hooks, shot lists, captions and templates live in the Library (list_library / save_library_doc); check it for past examples before drafting, and save good drafts there when asked. Each person also has a private Ideas board in Media Hub. When they brain-dump ideas or ask you to organize, prioritize, connect or plan them: call list_ideas first, capture new ones with add_ideas (split, clean up, categorize, score impact/effort; update instead of duplicating), apply bulk changes with organize_ideas, link related ideas with connect_ideas, merge duplicates, and write plans + next_steps with update_idea. Keep priority Now to 3–5 ideas. Ideas are private unless they ask to share. Only make a media request from an idea (idea_to_request) when they ask. Ideas tools always act as the signed-in person. Before sending chats on someone's behalf, confirm the wording unless they told you exactly what to send.`;
 
 async function handle(msg: Json, ctx: Ctx): Promise<Json | null> {
   const { id, method, params } = msg;

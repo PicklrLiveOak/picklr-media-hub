@@ -259,10 +259,14 @@ Deno.serve(async (req) => {
   if (!can('section.ideas') || !can('ideas.ai')) return json({ error: 'Ask the admin to turn on "Use Claude in Ideas" for you.' }, 403);
 
   const apiKey = Deno.env.get('ANTHROPIC_API_KEY');
+  let input: Json = {};
+  try { input = await req.json(); } catch { /* empty */ }
+  // The page asks once whether in-app Claude is set up (it works fine without it,
+  // through the Claude app connector instead)
+  if (input.status) return json({ ready: !!apiKey });
   if (!apiKey) return json({ error: 'Claude isn’t connected yet: the admin needs to add the ANTHROPIC_API_KEY secret in Supabase.' }, 503);
 
-  let message = '';
-  try { message = String((await req.json()).message ?? '').trim(); } catch { /* empty */ }
+  const message = String(input.message ?? '').trim();
   if (!message) return json({ error: 'Say something first.' }, 400);
   if (message.length > 8000) return json({ error: 'That’s a lot at once. Send it in a couple of pieces (8,000 characters max).' }, 400);
 
