@@ -242,7 +242,7 @@ export default function Ideas() {
             : view === 'map' ? (
               <div className="space-y-2">
                 <IdeaMap ideas={shown} links={shownLinks} onOpen={setOpenId} />
-                <p className="text-xs text-stone-500">Bigger dot = bigger impact. Lines are connections{canAI ? '; ask Claude to “find connections” to fill it in' : ''}. Tap a dot to open it.</p>
+                <p className="text-xs text-stone-500">One cluster per category. Bigger dot = bigger impact, blue ring = Now. Hover a dot to see what it's linked to{canAI ? ' (ask Claude to “find connections” to add more)' : ''}. Drag to move, scroll or pinch to zoom, tap a dot to open it.</p>
               </div>
             )
             : <PlanView ideas={shown} meId={me?.id} onOpen={setOpenId} onChanged={load} />}
