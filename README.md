@@ -228,3 +228,13 @@ A Claude desktop scheduled task ("Picklr Media Hub briefing", 7am / 11am / 3pm /
 
 ## Library (scripts, hooks, shot lists, captions, templates)
 The **📚 Library** tab is the media team's shared shelf for video scripts and reusable text. Search and filter by kind/pillar, pin favorites, archive old ones, link a doc to a request, copy text, or add a doc to a request's brief. Every edit keeps the previous version (View / Restore). On a request, **📚 Save to Library** saves its brief as a new doc. Access: `section.library` (open/read) and `library.edit` (add/edit): media teams and admin by default, managers read-only, team members none. Claude can use it through the connector (`list_library`, `get_library_doc`, `save_library_doc`).
+
+## Ideas (brain dump with Claude)
+The **Ideas** tab is a private idea board with Claude built in. Type (or dictate) everything on your mind into the chat on the left; Claude splits it into ideas, cleans them up, groups them into categories, links related ones, scores impact and effort, sets priorities (Now / Next / Later / Someday) and writes plans with next-step checklists. Quick buttons: *Organize everything*, *Prioritize*, *Find connections*, *Plan my week*, *What next?*. **Jot** saves a raw idea without asking Claude.
+
+- **Four views:** Board (by stage: Spark → Exploring → Planned → Doing → Done / Parked, drag to move), Matrix (impact vs effort: quick wins, big bets, easy extras, money pits), Map (connections), Plan (Now/Next lists with tick-off steps).
+- **Privacy:** ideas are private to whoever wrote them, even from the admin, until they tap **Shared with team**. Teammates can read and connect to shared ideas; only the owner edits. Each person's chat with Claude is private. Sharing an idea is logged in Admin → Activity.
+- **Access:** `section.ideas` (open Ideas) and `ideas.ai` (use Claude there). Admin, managers and the media teams have both by default; turn them on for anyone in **Admin → Access** (Ideas / Ideas + Claude columns) or Admin → People.
+- **Make it real:** ask Claude to "turn this into a request" and it submits a media request linked to the idea.
+- **Setup (once):** add an Anthropic API key as a Supabase secret named `ANTHROPIC_API_KEY` (Edge Functions → Secrets, or `npx supabase secrets set ANTHROPIC_API_KEY=... --remote`). The `ideas-ai` Edge Function uses Claude Opus 5.5; usage is billed to that API key. Until it's set, the chat says Claude isn't connected and Jot still works.
+- The Claude app connector can also read and add ideas (`list_ideas`, `capture_idea`).

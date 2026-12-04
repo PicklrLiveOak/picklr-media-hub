@@ -346,6 +346,38 @@ const TOOLS: { name: string; description: string; inputSchema: Json; write?: boo
     },
   },
   {
+    name: 'list_ideas',
+    description: "My Ideas board (the Ideas page): my own ideas plus ideas teammates shared, with stage, priority, impact/effort, next steps and connections.",
+    inputSchema: { type: 'object', properties: { search: { type: 'string' }, priority: { type: 'string', enum: ['Now', 'Next', 'Later', 'Someday'] } } },
+    annotations: { readOnlyHint: true },
+    async run(ctx, a) {
+      let q = ctx.db.from('ideas').select('id, owner_id, title, body, category, tags, status, priority, impact, effort, target_date, next_steps, visibility').eq('archived', false)
+        .order('updated_at', { ascending: false }).limit(100);
+      if (a.priority) q = q.eq('priority', a.priority);
+      if (a.search) q = q.or(`title.ilike.%${String(a.search).replace(/[%,()]/g, ' ')}%,body.ilike.%${String(a.search).replace(/[%,()]/g, ' ')}%`);
+      const { data, error } = await q;
+      if (error) throw error;
+      if (!data?.length) return { note: 'No ideas (or no access to Ideas).', link: `${APP_URL}/ideas` };
+      return { link: `${APP_URL}/ideas`, ideas: (data as Json[]).map((i) => ({ title: i.title, mine: i.owner_id === ctx.me.id, shared: i.visibility === 'team',
+        status: i.status, priority: i.priority, impact: i.impact, effort: i.effort, category: i.category, target: i.target_date,
+        notes: (i.body ?? '').slice(0, 300), next_steps: (i.next_steps ?? []).map((s: Json) => `${s.done ? '[x]' : '[ ]'} ${s.text}`) })) };
+    },
+  },
+  {
+    name: 'capture_idea',
+    description: 'Drop a new idea on my Ideas board (private to me unless share is true). Use when I say "add that to my ideas".',
+    inputSchema: { type: 'object', properties: { title: { type: 'string' }, notes: { type: 'string' }, category: { type: 'string' },
+      share: { type: 'boolean', description: 'Share with the team' } }, required: ['title'] },
+    write: true,
+    async run(ctx, a) {
+      const { data, error } = await ctx.db.from('ideas').insert({ title: String(a.title).slice(0, 200), body: a.notes ?? '', category: a.category ?? null,
+        visibility: a.share ? 'team' : 'private' }).select('id').single();
+      if (error) throw error;
+      await log(ctx, 'idea.create', a.share ? `shared idea "${a.title}"` : 'captured a private idea', { type: 'idea', id: data.id });
+      return { ok: true, link: `${APP_URL}/ideas` };
+    },
+  },
+  {
     name: 'list_library',
     description: 'Search the Library: saved scripts, hooks, shot lists, captions, templates and notes for videos.',
     inputSchema: { type: 'object', properties: { search: { type: 'string' }, kind: { type: 'string', description: 'Script, Hook, Shot list, Caption, Template, Notes, Other' },
@@ -560,7 +592,7 @@ const unauthorized = (msg = 'Sign in required') => json({ error: 'invalid_token'
 const INSTRUCTIONS = `You are connected to Picklr Media Hub, the media department's tool at The Picklr Live Oak (a pickleball club in San Antonio, TX; times are America/Chicago).
 Requests flow: New → In Strategy (Strategy team writes the hook/brief/script into the request's brief) → approve_request → Ready for Execution → In Production → Scheduled → Posted.
 Call get_overview first. Use get_options for valid pillars and types. You act as the signed-in person by default; pass as:"claude" only when they ask you to act as the Claude account.
-Write scripts into the request's brief (update_request with brief_mode "append" unless asked to replace). Reusable scripts, hooks, shot lists, captions and templates live in the Library (list_library / save_library_doc); check it for past examples before drafting, and save good drafts there when asked. Before sending chats on someone's behalf, confirm the wording unless they told you exactly what to send.`;
+Write scripts into the request's brief (update_request with brief_mode "append" unless asked to replace). Reusable scripts, hooks, shot lists, captions and templates live in the Library (list_library / save_library_doc); check it for past examples before drafting, and save good drafts there when asked. Each person also has a private Ideas board (list_ideas / capture_idea). Before sending chats on someone's behalf, confirm the wording unless they told you exactly what to send.`;
 
 async function handle(msg: Json, ctx: Ctx): Promise<Json | null> {
   const { id, method, params } = msg;

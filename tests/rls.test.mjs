@@ -520,5 +520,41 @@ await check('only the creator or admin can delete for good', async () => {
   expect(own.length === 1, 'creator could not delete');
 });
 
+console.log('\nIdeas');
+const [idea] = await as('strategy', `insert into ideas (title, owner_id) values ('Pickleball myth-busting series', $1) returning id, owner_id, visibility`, [U.admin]);
+const [idea2] = await as('strategy', `insert into ideas (title) values ('Member spotlight reels') returning id`);
+await check('ideas start private and belong to whoever wrote them (owner can\'t be faked)', async () => {
+  expect(idea.owner_id === U.strategy && idea.visibility === 'private', JSON.stringify(idea));
+});
+await check('private ideas are invisible to everyone else, even the admin', async () => {
+  expect((await as('manager', 'select * from ideas')).length === 0, 'manager saw a private idea');
+  expect((await as('admin', 'select * from ideas')).length === 0, 'admin saw a private idea');
+});
+await check('team members cannot open Ideas by default', async () => {
+  await expectError(as('staff', `insert into ideas (title) values ('x')`));
+  await expectError(as('staff', `insert into idea_messages (role, body) values ('user', 'hi')`));
+});
+await check('shared ideas are visible to the team but only the owner edits them', async () => {
+  await as('strategy', `update ideas set visibility='team' where id=$1`, [idea.id]);
+  expect((await as('manager', 'select * from ideas')).length === 1, 'manager cannot see a shared idea');
+  expect((await as('staff', 'select * from ideas')).length === 0, 'staff saw a shared idea');
+  const upd = await as('manager', `update ideas set title='hacked' where id=$1 returning id`, [idea.id]);
+  expect(upd.length === 0, 'manager edited someone else\'s idea');
+  const own = await as('strategy', `update ideas set owner_id=$2 where id=$1 returning owner_id`, [idea.id, U.manager]);
+  expect(own[0].owner_id === U.strategy, 'owner changed');
+});
+await check('connections need both ideas visible and one of them yours', async () => {
+  const [a, b] = [idea.id, idea2.id].sort();
+  await expectError(as('manager', 'insert into idea_links (a_id, b_id) values ($1, $2)', [a, b]), 'manager linked a private idea');
+  await as('strategy', `insert into idea_links (a_id, b_id, reason) values ($1, $2, 'same audience')`, [a, b]);
+  expect((await as('manager', 'select * from idea_links')).length === 0, 'manager saw a link to a private idea');
+  expect((await as('strategy', 'select * from idea_links')).length === 1, 'owner cannot see the link');
+});
+await check('each person\'s Claude chat is private', async () => {
+  await as('strategy', `insert into idea_messages (role, body) values ('user', 'brain dump')`);
+  expect((await as('admin', 'select * from idea_messages')).length === 0, 'admin read someone else\'s chat');
+  expect((await as('strategy', 'select * from idea_messages')).length === 1, 'owner cannot read own chat');
+});
+
 console.log(`\n${passed} passed, ${failed} failed\n`);
 process.exit(failed ? 1 : 0);

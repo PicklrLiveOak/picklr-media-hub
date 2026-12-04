@@ -148,4 +148,13 @@ export type LibraryDoc = {
   links: DriveLink[]; request_id: string | null; pinned: boolean; archived: boolean;
   created_by: string | null; updated_by: string | null; created_at: string; updated_at: string;
 };
+export type IdeaStep = { text: string; done: boolean };
+export type Idea = {
+  id: string; owner_id: string; title: string; body: string; category: string | null; tags: string[];
+  status: string; priority: string | null; impact: number | null; effort: number | null; pillar: string | null;
+  target_date: string | null; next_steps: IdeaStep[]; plan: string; visibility: 'private' | 'team';
+  request_id: string | null; archived: boolean; created_at: string; updated_at: string;
+};
+export type IdeaLink = { a_id: string; b_id: string; reason: string | null; created_by: string | null };
+export type IdeaMessage = { id: number; role: 'user' | 'assistant'; body: string; actions: string[]; created_at: string };
 export type LibraryVersion = { id: number; doc_id: string; title: string; body: string; saved_by: string | null; saved_at: string };

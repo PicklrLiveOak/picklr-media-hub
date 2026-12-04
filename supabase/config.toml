@@ -449,3 +449,6 @@ verify_jwt = false
 # discovery header Claude needs), so the gateway JWT check is off.
 [functions.mcp]
 verify_jwt = false
+
+[functions.ideas-ai]
+verify_jwt = true

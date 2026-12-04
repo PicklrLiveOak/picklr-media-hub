@@ -22,6 +22,8 @@ const COLUMNS: { key: string; label: string; short: string }[] = [
   { key: 'calendar.edit', label: 'Can add & edit calendar items', short: 'Edit calendar' },
   { key: 'team.strategy', label: 'Strategy team — gets new requests, approves to Execution', short: 'Strategy' },
   { key: 'team.execution', label: 'Execution team — gets approved requests, schedules shoots', short: 'Execution' },
+  { key: 'section.ideas', label: 'Can open Ideas (their private idea board)', short: 'Ideas' },
+  { key: 'ideas.ai', label: 'Can use Claude in Ideas to organize, connect and plan', short: 'Ideas + Claude' },
   { key: 'section.board', label: 'Can open the Board', short: 'Board' },
   { key: 'section.chat', label: 'Can use Chat', short: 'Chat' },
 ];
@@ -65,7 +67,7 @@ export default function AdminAccess() {
         {COLUMNS.map((c) => <li key={c.key}><b>{c.short}</b> — {c.label}</li>)}
       </ul>
       <div className="card overflow-x-auto">
-        <table className="w-full text-sm min-w-[820px]">
+        <table className="w-full text-sm min-w-[980px]">
           <thead>
             <tr className="text-left text-stone-500 border-b border-line">
               <th className="p-2 font-semibold sticky left-0 bg-white">Person</th>

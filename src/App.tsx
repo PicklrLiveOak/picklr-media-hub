@@ -21,6 +21,7 @@ import Me from './pages/Me';
 import OAuthConsent from './pages/OAuthConsent';
 import Library from './pages/Library';
 import LibraryDocPage from './pages/LibraryDocPage';
+import Ideas from './pages/Ideas';
 
 // Hides a page unless the person has the permission (the database also blocks the data).
 function Gate({ perm, children }: { perm: string; children: ReactNode }) {
@@ -51,6 +52,7 @@ function Shell() {
         <Route path="calendar" element={<Gate perm="section.calendar"><Calendar /></Gate>} />
         <Route path="library" element={<Gate perm="section.library"><Library /></Gate>} />
         <Route path="library/:id" element={<Gate perm="section.library"><LibraryDocPage /></Gate>} />
+        <Route path="ideas" element={<Gate perm="section.ideas"><Ideas /></Gate>} />
         <Route path="notifications" element={<Notifications />} />
         <Route path="admin" element={<Gate perm="team.manage"><Admin /></Gate>} />
         <Route path="team" element={<Navigate to="/admin?tab=people" replace />} />

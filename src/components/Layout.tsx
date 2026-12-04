@@ -1,6 +1,6 @@
 // App frame: top bar + bottom tab bar (phone) that shows only the sections
 // this person is allowed to open.
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { resyncPush } from '../lib/push';
 import { useAuth } from '../lib/auth';
@@ -40,13 +40,20 @@ export default function Layout() {
     { to: '/board', label: 'Board', icon: 'board' as IconName, show: can('section.board'), badge: 0 },
     { to: '/calendar', label: 'Calendar', icon: 'calendar' as IconName, show: can('section.calendar'), badge: 0 },
     { to: '/chat', label: 'Chat', icon: 'chat' as IconName, show: can('section.chat'), badge: totalUnread },
+    { to: '/ideas', label: 'Ideas', icon: 'bulb' as IconName, show: can('section.ideas'), badge: 0 },
     { to: '/library', label: 'Library', icon: 'library' as IconName, show: can('section.library'), badge: 0 },
     { to: '/insights', label: 'Insights', icon: 'insights' as IconName, show: can('section.insights'), badge: 0 },
     { to: '/admin', label: 'Admin', icon: 'settings' as IconName, show: can('team.manage'), badge: 0 },
     { to: '/me', label: 'Me', icon: 'user' as IconName, show: true, badge: 0 },
   ].filter((t) => t.show);
   // Phones fit 6 tabs comfortably; when there are more, "Me" moves to the avatar in the header.
-  const phoneTabs = tabs.length > 6 ? tabs.filter((t) => t.to !== '/me') : tabs;
+  // Past 6 more sections, the last ones go behind a "More" tab.
+  const allPhone = tabs.length > 6 ? tabs.filter((t) => t.to !== '/me') : tabs;
+  const phoneTabs = allPhone.length > 6 ? allPhone.slice(0, 5) : allPhone;
+  const moreTabs = allPhone.length > 6 ? allPhone.slice(5) : [];
+  const [moreOpen, setMoreOpen] = useState(false);
+  useEffect(() => { setMoreOpen(false); }, [pathname]);
+  const inMore = moreTabs.some((t) => pathname.startsWith(t.to));
 
   return (
     <div className="min-h-dvh flex flex-col">
@@ -97,7 +104,23 @@ export default function Layout() {
               {t.label}
             </NavLink>
           ))}
+          {moreTabs.length > 0 && (
+            <button type="button" onClick={() => setMoreOpen(!moreOpen)} aria-expanded={moreOpen}
+              className={`flex-1 min-w-0 flex flex-col items-center gap-0.5 py-2 text-[11px] font-semibold ${inMore || moreOpen ? 'text-blue' : 'text-cream/70'}`}>
+              <Icon name="grid" size={22} />More
+            </button>
+          )}
         </div>
+        {moreOpen && (
+          <div className="absolute bottom-full right-2 mb-2 w-48 rounded-xl bg-ink border border-white/10 shadow-xl p-1">
+            {moreTabs.map((t) => (
+              <NavLink key={t.to} to={t.to}
+                className={({ isActive }) => `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-semibold ${isActive ? 'text-blue bg-white/5' : 'text-cream'}`}>
+                <Icon name={t.icon} size={20} />{t.label}
+              </NavLink>
+            ))}
+          </div>
+        )}
       </nav>
     </div>
   );
