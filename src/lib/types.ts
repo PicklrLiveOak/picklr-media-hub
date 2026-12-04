@@ -33,7 +33,7 @@ export type MediaRequest = {
   needed_by: string | null;
   details: string | null;
   status: string;
-  section: string;
+  section: string; // read-only: set from status by the requests_section_sync trigger
   pillar: string | null;
   priority: string;
   brief: string | null;

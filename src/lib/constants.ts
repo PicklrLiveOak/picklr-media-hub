@@ -8,6 +8,7 @@ export const STATUSES = [
 // Pillars and request categories are editable: see Admin → Setup (tables pillars / request_types).
 
 export const PRIORITIES = ['Low', 'Normal', 'High', 'Urgent'] as const;
+// Section is derived from status in the database (requests_section_sync); never edited in the UI.
 export const SECTIONS = ['Strategy', 'Execution'] as const;
 
 export type Status = (typeof STATUSES)[number];

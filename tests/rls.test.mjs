@@ -390,6 +390,46 @@ await check('approval notifies Execution and the requester', async () => {
   expect(mine.some((n) => n.title.includes('Ready for Execution')), JSON.stringify(mine));
 });
 await check('approving twice is refused', () => expectError(as('strategy', 'select approve_request($1)', [wf.id])));
+
+console.log('\nSection follows status');
+await as('admin', 'update profiles set active=true where id=$1', [U.exec]); // switched off by an earlier test
+const [walk] = await as('admin', `insert into requests (title, type) values ('Section walk','Reel') returning id`);
+const seen = async (user) => (await as(user, 'select id from requests where id=$1', [walk.id])).length === 1;
+const sectionOf = async () => (await as('admin', 'select section from requests where id=$1', [walk.id]))[0].section;
+for (const [status, want] of [
+  ['New', 'Strategy'], ['In Strategy', 'Strategy'], ['On Hold', 'Strategy'],
+  ['Ready for Execution', 'Execution'], ['In Production', 'Execution'], ['On Hold', 'Execution'],
+  ['Scheduled', 'Execution'], ['Posted', 'Execution'], ['In Strategy', 'Strategy'],
+]) {
+  await check(`${status} → ${want} queue`, async () => {
+    await as('admin', 'update requests set status=$2 where id=$1', [walk.id, status]);
+    const sec = await sectionOf();
+    expect(sec === want, `section is ${sec}`);
+    const [s, e] = [await seen('strategy'), await seen('exec')];
+    expect(s === (want === 'Strategy') && e === (want === 'Execution'), `strategy sees: ${s}, execution sees: ${e}`);
+  });
+}
+await check('setting section by hand is overridden by status', async () => {
+  await as('admin', `update requests set section='Execution' where id=$1`, [walk.id]); // status is In Strategy
+  expect(await sectionOf() === 'Strategy', 'manual section stuck');
+  await as('admin', `update requests set status='On Hold' where id=$1`, [walk.id]);
+  await as('admin', `update requests set section='Execution' where id=$1`, [walk.id]);
+  expect(await sectionOf() === 'Strategy', 'On Hold section changed by hand');
+});
+await check('a request created On Hold starts in Strategy', async () => {
+  const [h] = await as('admin', `insert into requests (title, type, status) values ('Held','Reel','On Hold') returning section`);
+  expect(h.section === 'Strategy', h.section);
+});
+await check('the backfill fixes requests that drifted', async () => {
+  await db.exec(`alter table requests disable trigger requests_section_sync;
+    update requests set status='In Production', section='Strategy' where id='${walk.id}';
+    alter table requests enable trigger requests_section_sync;`);
+  await db.exec(readFileSync(join(dir, '20261204000002_section_from_status.sql'), 'utf8'));
+  expect(await sectionOf() === 'Execution', 'backfill missed it');
+  const log = await as('admin', `select * from activity_log where target_id=$1::text and action='request.edited' and summary not like '%Section walk%' and at > now() - interval '0 s'`, [walk.id]).catch(() => null);
+  expect(log === null || log.length === 0, 'backfill wrote activity noise');
+});
+await as('admin', 'update profiles set active=false where id=$1', [U.exec]);
 await check('you only see your own notifications', async () => {
   const theirs = await as('staff2', `select * from notifications where user_id <> $1`, [U.staff2]);
   expect(theirs.length === 0, 'saw other people\'s notifications');

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../lib/auth';
 import { supabase } from '../lib/supabase';
-import { PRIORITIES, SECTIONS, STATUSES } from '../lib/constants';
+import { PRIORITIES, STATUSES } from '../lib/constants';
 import { fmtDate, fmtDateTime } from '../lib/format';
 import { ACCEPT, prepareFile, signedUrl, uploadFile } from '../lib/upload';
 import type { MediaRequest, RequestFile } from '../lib/types';
@@ -111,7 +111,7 @@ export default function RequestDetail() {
       details: draft!.details, drive_links: cleanLinks(draft!.drive_links),
     };
     if (isManager) Object.assign(patch, {
-      status: draft!.status, section: draft!.section, pillar: draft!.pillar,
+      status: draft!.status, pillar: draft!.pillar, // section follows status (database trigger)
       priority: draft!.priority, brief: draft!.brief,
     });
     const { error } = await supabase.from('requests').update(patch).eq('id', r!.id);
@@ -194,7 +194,7 @@ export default function RequestDetail() {
         <h1 className="h-display text-3xl mt-1">{r.title}</h1>
         <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
           <StatusChip status={r.status} />
-          <span className="text-stone-600">{r.section}</span>
+          {r.status === 'On Hold' && <span className="text-stone-600">in {r.section}</span>}
           {r.pillar && <span className="text-blue font-semibold">{r.pillar}</span>}
           {r.needed_by && <span>Due {fmtDate(r.needed_by)}</span>}
         </div>
@@ -248,11 +248,6 @@ export default function RequestDetail() {
             <Field label="Status">
               <select className="input" value={draft.status} onChange={(e) => setD({ status: e.target.value })}>
                 {STATUSES.map((s) => <option key={s}>{s}</option>)}
-              </select>
-            </Field>
-            <Field label="Section">
-              <select className="input" value={draft.section} onChange={(e) => setD({ section: e.target.value })}>
-                {SECTIONS.map((s) => <option key={s}>{s}</option>)}
               </select>
             </Field>
             <Field label="Pillar">
